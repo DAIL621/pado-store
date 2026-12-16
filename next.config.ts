@@ -18,6 +18,8 @@ const contentSecurityPolicy = [
     "https://*.supabase.co",
     "wss://*.supabase.co",
     "https://api.tosspayments.com",
+    "https://apigw.tosspayments.com",
+    "https://event.tosspayments.com",
     "https://apigw-sandbox.tosspayments.com",
     "https://kauth.kakao.com",
     "https://kapi.kakao.com"
