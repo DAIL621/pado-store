@@ -666,3 +666,9 @@ Next:
 
 - Preview clipping, product-specific fallback leakage, and 5MB legacy detail image restriction are resolved.
 - Next production step: apply `supabase/phase18-product-media-upload-limits.sql` to the configured product media bucket before public large-file uploads.
+
+## 2026-12-17 Tracking URL normalization
+- Remove hyphens and whitespace when building CJ tracking URLs; share helper with operations provider.
+- Six normalization cases and Next.js production build passed in source workspace. Production build will also run on Vercel against this commit.
+- No order data or payment configuration changes.
+

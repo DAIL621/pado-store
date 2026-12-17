@@ -1,4 +1,5 @@
 import type { OperationOrderStatus } from "./status";
+import { buildTrackingUrl } from "../shipping/tracking-url";
 
 export type OperationNotificationChannel = "mock" | "kakao_alimtalk" | "sms" | "email";
 
@@ -144,8 +145,6 @@ export function createNotificationProvider(): NotificationProvider {
 export const cjKoreaExpressProvider: DeliveryProvider = {
   name: "cj-korea-express",
   buildTrackingUrl(carrier, trackingNumber) {
-    if (!trackingNumber.trim()) return null;
-    if (!carrier.includes("CJ") && !carrier.includes("대한통운")) return null;
-    return `https://trace.cjlogistics.com/next/tracking.html?wblNo=${encodeURIComponent(trackingNumber.trim())}`;
+    return buildTrackingUrl(carrier, trackingNumber);
   }
 };

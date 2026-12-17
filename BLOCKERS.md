@@ -274,3 +274,9 @@ alter table products add column if not exists detail_json jsonb not null default
 
 - Local/API 20MB detail image validation is complete.
 - Production Supabase still requires `supabase/phase18-product-media-upload-limits.sql` to be applied to the actual product media bucket. It was not applied automatically because production data/config changes are prohibited without explicit operator approval.
+
+## 2026-12-17 Tracking URL normalization
+- Remove hyphens and whitespace when building CJ tracking URLs; share helper with operations provider.
+- Six normalization cases and Next.js production build passed in source workspace. Production build will also run on Vercel against this commit.
+- No order data or payment configuration changes.
+

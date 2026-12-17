@@ -2391,3 +2391,9 @@
 - `verify:admin-upload`: PASS for 10MB, 20MB, concurrent 10MB uploads, 20MB+1 rejection, and cleanup.
 - `verify:large-detail-upload`: PASS for UI filename/size/status and 001→002 order preservation.
 - Full admin/create/edit/detail/shopping regressions: PASS; verification products were soft-hidden by existing cleanup.
+
+## 2026-12-17 Tracking URL normalization
+- Remove hyphens and whitespace when building CJ tracking URLs; share helper with operations provider.
+- Six normalization cases and Next.js production build passed in source workspace. Production build will also run on Vercel against this commit.
+- No order data or payment configuration changes.
+

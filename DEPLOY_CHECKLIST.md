@@ -216,3 +216,9 @@
 - [x] Legacy detail image frontend/API limit is 20MB per file
 - [x] 10MB, 20MB, and multiple large upload verification passes
 - [ ] Apply `supabase/phase18-product-media-upload-limits.sql` to the production product media bucket
+
+## 2026-12-17 Tracking URL normalization
+- Remove hyphens and whitespace when building CJ tracking URLs; share helper with operations provider.
+- Six normalization cases and Next.js production build passed in source workspace. Production build will also run on Vercel against this commit.
+- No order data or payment configuration changes.
+

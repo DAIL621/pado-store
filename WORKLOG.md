@@ -2155,3 +2155,9 @@
 - Added purpose-specific upload limits: product image 5MB, legacy detail image 20MB, thumbnail 10MB, video 80MB.
 - Added legacy detail upload filename/size/status UI, failed-file retry, order preservation, and save blocking while uploads are active.
 - Verified 10MB, 20MB, and concurrent large uploads with cleanup; no operation product was modified.
+
+## 2026-12-17 Tracking URL normalization
+- Remove hyphens and whitespace when building CJ tracking URLs; share helper with operations provider.
+- Six normalization cases and Next.js production build passed in source workspace. Production build will also run on Vercel against this commit.
+- No order data or payment configuration changes.
+
