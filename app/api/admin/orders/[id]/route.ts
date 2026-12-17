@@ -13,6 +13,7 @@ import { isValidTrackingNumber, TRACKING_NUMBER_MESSAGE } from "@/lib/shipping/t
 import { requireTrustedOrigin } from "@/lib/security/origin";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { registerOrderTracking } from "@/lib/shipping/sync";
 
 function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -37,7 +38,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { data: currentOrder, error: orderError } = await supabase
     .from("orders")
-    .select("id, order_no, status, recipient_phone, user_id, shipments(carrier, tracking_number), payments(status, payment_key, approved_at)")
+    .select("id, order_no, status, recipient_phone, user_id, shipments(carrier, tracking_number, shipped_at), payments(status, payment_key, approved_at)")
     .eq("id", id)
     .single();
 
@@ -103,7 +104,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         order_id: id,
         carrier: nextCarrier || "CJ대한통운",
         tracking_number: nextTrackingNumber || null,
-        shipped_at: nextTrackingNumber ? new Date().toISOString() : null
+        shipped_at: nextTrackingNumber ? (
+          nextCarrier === currentShipment?.carrier && nextTrackingNumber.replace(/[-\s]/g, "") === String(currentShipment?.tracking_number || "").replace(/[-\s]/g, "")
+            ? currentShipment?.shipped_at || new Date().toISOString()
+            : new Date().toISOString()
+        ) : null
       },
       { onConflict: "order_id" }
     );
@@ -116,6 +121,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (error || !data?.length) return NextResponse.json({ ok: false, message: "주문 상태가 변경되었습니다. 다시 확인해주세요." }, { status: 409 });
   }
 
+  const deliveryTracking = await registerOrderTracking(id).catch(() => ({ registered: false, reason: "registration_failed" }));
+  if (deliveryTracking.reason === "registration_failed") {
+    await supabase.from("operation_logs").insert({ order_id: id, event_type: "shipping.registration_failed", summary: "배송 추적 등록 실패: 다음 갱신에서 재시도", actor: { role: "system" } });
+  }
   const automation = await buildOrderStatusAutomation({
     orderId: id,
     orderNo: currentOrder.order_no,
