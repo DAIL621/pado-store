@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import ProductHeroGallery from "./ProductHeroGallery";
+import ProductVideo from "./ProductVideo";
 import { formatPrice, type Product } from "@/data/products";
 import { getVisibleProductDetailSections, hasVisibleProductDetailContent } from "@/lib/products/detail-sections";
 import { getCustomerStockMessage } from "@/lib/products/stock-visibility";
@@ -198,18 +199,7 @@ function VideoSection({
     <section className={`${embedded ? "" : "shell "}detail-video-section${embedded ? " embedded" : ""}`} aria-label={`${productName} 동영상`}>
       {videos.map((video, index) => (
         <article key={`${video.url}-${index}`} className="detail-video-card">
-          <video
-            controls={video.controls !== false || video.autoplay === true}
-            preload="metadata"
-            playsInline
-            autoPlay={video.autoplay === true}
-            muted={video.autoplay === true || video.muted !== false}
-            loop={video.loop === true}
-            poster={video.thumbnail || undefined}
-            aria-label={video.title || `${productName} 동영상 ${index + 1}`}
-          >
-            <source src={video.url} type={video.url.endsWith(".webm") ? "video/webm" : "video/mp4"} />
-          </video>
+          <ProductVideo video={video} label={video.title || `${productName} 동영상 ${index + 1}`} />
           {video.title && <strong>{video.title}</strong>}
         </article>
       ))}

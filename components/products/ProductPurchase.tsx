@@ -28,6 +28,7 @@ export function ProductPurchase({ product }: { product: Product }) {
         : undefined;
   const coupangPrice = option?.coupangPrice && option.coupangPrice > unitPrice ? option.coupangPrice : undefined;
   const coupangSavings = coupangPrice ? coupangPrice - unitPrice : 0;
+  const coupangSavingsRate = coupangPrice ? Math.floor(coupangSavings / coupangPrice * 1000) / 10 : 0;
   const discountRate = regularPrice && regularPrice > unitPrice ? Math.round(((regularPrice - unitPrice) / regularPrice) * 100) : 0;
   const total = unitPrice * quantity;
   const regularTotal = regularPrice ? regularPrice * quantity : undefined;
@@ -112,13 +113,13 @@ export function ProductPurchase({ product }: { product: Product }) {
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M6 7h12l1 13H5L6 7ZM9 8V6a3 3 0 0 1 6 0v2" />
             </svg>
-            <span>쿠팡 평균가<strong>{formatPrice(coupangTotal)}</strong></span>
+            <span>쿠팡 판매가<strong>{formatPrice(coupangTotal)}</strong></span>
           </div>
           <div>
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M20 13 11 22l-9-9V4h9l9 9ZM7 9h.01" />
             </svg>
-            <span>파도스토리에서<strong>{formatPrice(coupangSavingsTotal)}</strong><small>더 저렴합니다</small></span>
+            <span>공식몰 구매 혜택<strong>{formatPrice(coupangSavingsTotal)}</strong><small>약 {coupangSavingsRate}% 절약 · 판매가에 반영</small></span>
           </div>
         </div>
       )}

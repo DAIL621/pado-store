@@ -79,6 +79,7 @@ export default function CheckoutPage() {
   const [newAddressLabel, setNewAddressLabel] = useState("우리집");
   const orderIdempotencyKey = useRef<string | null>(null);
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const coupangSavings = items.reduce((sum, item) => sum + Math.max(0, (item.coupangPrice ?? item.unitPrice) - item.unitPrice) * item.quantity, 0);
   const regularSubtotal = items.reduce((sum, item) => sum + (item.regularPrice ?? item.unitPrice) * item.quantity, 0);
   const productDiscount = Math.max(0, regularSubtotal - subtotal);
   const shipping = calculateShipping(subtotal);
@@ -296,6 +297,7 @@ export default function CheckoutPage() {
           </div>
           <div><span>상품 정상가 합계</span><b>{formatPrice(regularSubtotal)}</b></div>
           <div className="summary-discount"><span>상품 할인</span><b>-{formatPrice(productDiscount)}</b></div>
+          {coupangSavings > 0 && <div className="summary-coupang-saving"><span>쿠팡 판매가 대비 구매 혜택</span><strong>{formatPrice(coupangSavings)}</strong><small>아래 결제금액에 이미 반영된 혜택입니다.</small></div>}
           <div><span>배송비</span><b>{formatPrice(shipping)}</b></div>
           <div className="summary-discount"><span>무료배송 혜택</span><b>{hasFreeShippingBenefit ? "적용" : "-"}</b></div>
           <div className="summary-total"><span>총 결제 금액</span><strong>{formatPrice(total)}</strong></div>
