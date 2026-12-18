@@ -16,13 +16,21 @@ export function ProductCard({ product, compact = false }: { product: Product; co
   const isSoldOut = totalStock <= 0;
   const compareAtPrice = product.normalPrice;
   const discountRate = product.discountRate;
-  const badgeLabel = product.badge === "BEST" ? "BEST" : product.badge;
+  const highlights: Record<string, { label: string; tone: string }> = {
+    gwamegi: { label: "야채까지 한 세트", tone: "terracotta" },
+    "triploid-oyster": { label: "통영 삼배체굴", tone: "ocean" },
+    pomfret: { label: "깔끔한 손질 병어", tone: "plum" },
+    croaker: { label: "손질·반건조", tone: "amber" },
+    hairtail: { label: "목포 먹갈치", tone: "forest" },
+  };
+  const highlight = highlights[product.slug];
+  const badgeLabel = highlight?.label ?? product.badge;
 
   return (
     <article className={`product-card fade-up ${compact ? "compact" : ""}`}>
       <Link href={`/products/${product.slug}`} className="product-image-wrap" aria-label={`${product.name} 상품 상세 보기`}>
         <ProductImage productKey={`${product.slug} ${product.name}`} src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, 25vw" className="product-image" />
-        {(isSoldOut || product.badge) && <span className={`badge ${isSoldOut ? "soldout-badge" : getBadgeClass(badgeLabel)}`}>{isSoldOut ? "품절" : badgeLabel}</span>}
+        {(isSoldOut || badgeLabel) && <span className={`badge ${isSoldOut ? "soldout-badge" : highlight ? `product-highlight-${highlight.tone}` : getBadgeClass(badgeLabel)}`}>{isSoldOut ? "품절" : badgeLabel}</span>}
       </Link>
       <div className="product-copy">
         <Link href={`/products/${product.slug}`}><h3>{product.name}</h3></Link>

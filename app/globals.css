@@ -1219,3 +1219,9 @@
 .detail-master-v4 .detail-master-hero-copy h1{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;margin:8px 0 14px}
 .detail-master-v4 .detail-master-hero-copy>p{font-size:15px;line-height:1.8;margin:0 0 20px;word-break:keep-all;color:#60797d}
 @media(max-width:600px){.detail-master-v4 .detail-master-hero-copy h1{margin:6px 0 10px}.detail-master-v4 .detail-master-hero-copy>p{font-size:14px;margin-bottom:16px}}
+/* Distinct, factual product highlights */
+.product-card .badge.product-highlight-terracotta{background:#a9432b;color:#fff}
+.product-card .badge.product-highlight-ocean{background:#006b78;color:#fff}
+.product-card .badge.product-highlight-plum{background:#704174;color:#fff}
+.product-card .badge.product-highlight-amber{background:#f4c45b;color:#43300c}
+.product-card .badge.product-highlight-forest{background:#286346;color:#fff}
