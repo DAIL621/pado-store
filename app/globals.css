@@ -1148,3 +1148,34 @@
 .detail-video-section .detail-video-card{border:0;background:transparent}
 .detail-video-section.embedded .detail-video-card strong{display:none}
 @media(max-width:700px){.detail-video-card video{width:100%;max-height:none}}
+
+/* Checkout savings: keep the amount intact in narrow order summaries. */
+.order-summary .checkout-saving-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  align-items: start;
+  gap: 8px;
+  padding: 16px 18px;
+  text-align: left;
+}
+.order-summary .checkout-saving-card > span {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.order-summary .checkout-saving-card > strong {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.order-summary .checkout-saving-card > small {
+  color: var(--pado-muted, #5f7679);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  word-break: keep-all;
+}

@@ -297,7 +297,13 @@ export default function CheckoutPage() {
           </div>
           <div><span>상품 정상가 합계</span><b>{formatPrice(regularSubtotal)}</b></div>
           <div className="summary-discount"><span>상품 할인</span><b>-{formatPrice(productDiscount)}</b></div>
-          {coupangSavings > 0 && <div className="summary-coupang-saving"><span>쿠팡 판매가 대비 구매 혜택</span><strong>{formatPrice(coupangSavings)}</strong><small>아래 결제금액에 이미 반영된 혜택입니다.</small></div>}
+          {coupangSavings > 0 && (
+            <div className="summary-coupang-saving checkout-saving-card">
+              <span>쿠팡 판매가 대비 구매 혜택</span>
+              <strong>{formatPrice(coupangSavings)}</strong>
+              <small>결제 예정 금액에 이미 반영되어 있습니다.</small>
+            </div>
+          )}
           <div><span>배송비</span><b>{formatPrice(shipping)}</b></div>
           <div className="summary-discount"><span>무료배송 혜택</span><b>{hasFreeShippingBenefit ? "적용" : "-"}</b></div>
           <div className="summary-total"><span>총 결제 금액</span><strong>{formatPrice(total)}</strong></div>
