@@ -787,7 +787,7 @@ function FinalCtaSection({ product }: { product: Product }) {
       <div className="detail-footer-order-price">
         <strong>{formatPrice(product.price)}~</strong>
         <a href="#purchase-box" className={isSoldOut ? "disabled" : ""}>
-          {isSoldOut ? "재입고 안내 확인" : "바로 구매 영역으로"}
+          {isSoldOut ? "재입고 안내 확인" : "바로구매"}
         </a>
       </div>
     </section>
