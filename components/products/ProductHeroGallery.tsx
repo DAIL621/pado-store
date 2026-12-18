@@ -178,8 +178,8 @@ export default function ProductHeroGallery({
               </svg>
             </i>
             <div>
-              <strong>100% 국내산</strong>
-              <p>{productOrigin} 산지에서 선별한 국내산 수산물</p>
+              <strong>정성껏 선별</strong>
+              <p>{productOrigin} 상품 · 원산지와 구성은 상세 안내를 확인하세요.</p>
             </div>
           </article>
           <article>
