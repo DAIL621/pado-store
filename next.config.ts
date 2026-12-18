@@ -9,6 +9,7 @@ const contentSecurityPolicy = [
   "object-src 'none'",
   "form-action 'self'",
   "img-src 'self' data: blob: https:",
+  "media-src 'self' https://wvbdtiewkmwbdelajohy.supabase.co/storage/v1/object/public/product-images/",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.tosspayments.com https://developers.kakao.com",
