@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatPrice, Product } from "@/data/products";
-import { ProductImage } from "@/components/products/ProductImage";
+import { ProductCardGallery } from "./ProductCardGallery";
 
 function getBadgeClass(label?: string) {
   if (!label) return "";
@@ -12,6 +12,7 @@ function getBadgeClass(label?: string) {
 }
 
 export function ProductCard({ product, compact = false }: { product: Product; compact?: boolean }) {
+  const images = [...new Set([product.image, ...(product.detail?.heroImages ?? []).map(image => image.url)].filter(Boolean))].slice(0, 3);
   const totalStock = product.options.reduce((sum, option) => sum + Number(option.stock ?? 0), 0);
   const isSoldOut = totalStock <= 0;
   const compareAtPrice = product.normalPrice;
@@ -29,7 +30,7 @@ export function ProductCard({ product, compact = false }: { product: Product; co
   return (
     <article className={`product-card fade-up ${compact ? "compact" : ""}`}>
       <Link href={`/products/${product.slug}`} className="product-image-wrap" aria-label={`${product.name} 상품 상세 보기`}>
-        <ProductImage productKey={`${product.slug} ${product.name}`} src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, 25vw" className="product-image" />
+        <ProductCardGallery key={images.join("|")} productKey={product.slug} images={images} name={product.name} />
         {(isSoldOut || badgeLabel) && <span className={`badge ${isSoldOut ? "soldout-badge" : highlight ? `product-highlight-${highlight.tone}` : getBadgeClass(badgeLabel)}`}>{isSoldOut ? "품절" : badgeLabel}</span>}
       </Link>
       <div className="product-copy">

@@ -1225,3 +1225,10 @@
 .product-card .badge.product-highlight-plum{background:#704174;color:#fff}
 .product-card .badge.product-highlight-amber{background:#f4c45b;color:#43300c}
 .product-card .badge.product-highlight-forest{background:#286346;color:#fff}
+.product-card-gallery,.product-card-slide{position:absolute;inset:0;display:block}
+.product-card-slide{opacity:0;transition:opacity .65s ease;pointer-events:none}
+.product-card-slide.is-active{opacity:1}
+.product-card-gallery-dots{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;padding:5px 7px;background:#163b4b55;border-radius:20px}
+.product-card-gallery-dots i{display:block;width:5px;height:5px;border-radius:50%;background:#ffffff70}
+.product-card-gallery-dots i.is-active{background:#fff}
+@media(prefers-reduced-motion:reduce){.product-card-slide{transition:none}}
