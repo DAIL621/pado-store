@@ -30,7 +30,7 @@ export function ProductCard({ product, compact = false }: { product: Product; co
         {!compact && <p>{product.subtitle}</p>}
         <div className="card-trust-row" aria-label="배송 안내">
           <span>산지직송</span>
-          <span>냉장배송</span>
+          <span>보냉배송</span>
         </div>
         <div className="price-stack">
           <div className="price-meta"><del>{formatPrice(compareAtPrice)}</del><em>{discountRate}%</em></div>

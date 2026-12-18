@@ -203,8 +203,8 @@ export default function ProductHeroGallery({
               </svg>
             </i>
             <div>
-              <strong>냉장 신선배송</strong>
-              <p>신선도를 유지한 냉장 포장 배송</p>
+              <strong>신선 보냉배송</strong>
+              <p>신선도를 유지한 보냉 포장 배송</p>
             </div>
           </article>
           <article>

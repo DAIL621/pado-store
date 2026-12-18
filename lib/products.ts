@@ -82,7 +82,7 @@ function toProduct(row: ProductRow): Product {
     isActive: row.is_active,
     shippingInfo: {
       title: "평일 오후 1시 이전 주문 당일 출고",
-      body: "상품 특성에 맞춰 아이스팩, 보냉재, 냉장 포장으로 신선하게 발송합니다."
+      body: "상품 특성에 맞춰 아이스팩, 보냉재, 보냉 포장으로 신선하게 발송합니다."
     },
     exchangeInfo: {
       title: "신선식품 교환·반품 안내",

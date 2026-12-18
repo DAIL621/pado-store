@@ -276,7 +276,7 @@ function HeroSection({
 
         <div className="detail-master-delivery-line">
           <span>평일 오후 1시 이전 주문 당일 출고</span>
-          <strong>냉장 신선 배송</strong>
+          <strong>신선 보냉 배송</strong>
         </div>
 
         <div className="detail-master-hero-purchase" id="detail-master-hero-purchase" aria-label="옵션 선택 및 구매">
@@ -311,7 +311,7 @@ function TrustSignalSection({ signals }: { signals: DetailTemplateTrustSignal[] 
   const defaults: DetailTemplateTrustSignal[] = [
     { label: "산지직송", title: "산지에서 바로", body: "중간 보관 시간을 줄여 신선도를 지킵니다." },
     { label: "당일출고", title: "13시 전 출고", body: "평일 기준 빠르게 포장해 출고합니다." },
-    { label: "신선포장", title: "냉장 포장", body: "상품 특성에 맞춘 포장재를 사용합니다." },
+    { label: "신선포장", title: "보냉 포장", body: "상품 특성에 맞춘 포장재를 사용합니다." },
     { label: "선별", title: "상태 확인", body: "출고 전 크기와 상태를 확인합니다." },
     { label: "실물촬영", title: "사진 중심", body: "등록한 사진을 상세페이지에 그대로 반영합니다." },
     { label: "품질검수", title: "문제 대응", body: "수령 후 문제가 있으면 고객센터가 확인합니다." }
@@ -876,7 +876,7 @@ function getGalleryDescription(label: string, productName: string) {
   if (/크기|비교|size/.test(text)) return "받아보실 때의 크기감을 예상할 수 있도록 비교 컷을 제공합니다.";
   if (/신선|질감|fresh/.test(text)) return "표면 상태와 신선도를 사진으로 확인할 수 있습니다.";
   if (/구성|component/.test(text)) return "고객이 실제로 받는 구성품을 한눈에 보여드립니다.";
-  if (/포장|배송|package|box/.test(text)) return "아이스팩과 냉장 포장으로 신선하게 배송합니다.";
+  if (/포장|배송|package|box/.test(text)) return "아이스팩과 보냉 포장으로 신선하게 배송합니다.";
   if (/조리|식탁|recipe|table/.test(text)) return "집에서 먹기 좋은 완성 모습을 미리 확인하세요.";
   return "상품 상태를 더 자세히 확인할 수 있는 사진입니다.";
 }

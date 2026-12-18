@@ -134,7 +134,7 @@ export function ProductPurchase({ product }: { product: Product }) {
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="m12 2 1.3 4.2L17 4l-1 4.3L20.5 8 17 11l4 2-4.5.8L19 18l-4.2-1.7L14 21l-2-3.5L10 21l-.8-4.7L5 18l2.5-4.2L3 13l4-2-3.5-3 4.5.3L7 4l3.7 2.2L12 2Z" />
           </svg>
-          냉장 신선 배송
+          신선 보냉 배송
         </span>
       </div>
       <label htmlFor="product-option">옵션 선택</label>
