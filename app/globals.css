@@ -1202,3 +1202,15 @@
 .footer .footer-sns .footer-sns-kakao { background: #fee500; color: #191919; }
 .footer .footer-sns a:hover { filter: brightness(1.08); text-decoration: underline; text-underline-offset: 3px; }
 .footer .footer-sns a span { font-size: 17px; line-height: 1; }
+
+/* First-screen channel invitation */
+.hero-social{margin-top:22px;max-width:540px}
+.hero-social-note{display:block;margin-bottom:10px;color:#254b6d;font-size:13px;font-weight:600;line-height:1.5}
+.hero-social-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.hero-social-actions a{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:12px 17px;border-radius:11px;font-size:14px;font-weight:800;line-height:1.3;text-decoration:none;transition:box-shadow .2s,transform .2s}
+.hero-kakao{background:#fee500;color:#191919;box-shadow:0 5px 16px #ac920025}
+.hero-instagram{background:#fff;color:#8835a4;border:1px solid #d8bbdf}
+.hero-social-actions a:hover{transform:translateY(-2px);box-shadow:0 6px 18px #153b6325}
+.hero-social-actions a:focus-visible{outline:3px solid #153b63;outline-offset:4px}
+@media(max-width:600px){.storefront-hero:not(.image-only),.storefront-hero-content{min-height:420px}.hero-social{margin-top:18px}.hero-social-note{font-size:12px;max-width:300px}.hero-social-actions{gap:8px}.hero-social-actions a{font-size:12px;min-height:44px;padding:10px 12px}.hero-kakao{flex-basis:auto}}
+@media(prefers-reduced-motion:reduce){.hero-social-actions a{transition:none}.hero-social-actions a:hover{transform:none}}

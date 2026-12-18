@@ -32,6 +32,13 @@ export function Hero({ products, banner }: { products: Product[]; banner: HomeBa
               {banner.eyebrow && <span className="eyebrow">{banner.eyebrow}</span>}
               <h1>{banner.headline}</h1>
               {banner.description && <p>{banner.description}</p>}
+              <div className="hero-social">
+                <span className="hero-social-note">산지 소식과 구매 혜택, 카카오채널에서 만나세요</span>
+                <div className="hero-social-actions">
+                  <a className="hero-kakao" href="https://pf.kakao.com/_xfZexon/friend" target="_blank" rel="noopener noreferrer">카카오채널 추가하고 소식 받기 <span aria-hidden="true">↗</span></a>
+                  <a className="hero-instagram" href="https://www.instagram.com/padostory/" target="_blank" rel="noopener noreferrer" aria-label="파도스토리 인스타그램 (새 탭)">Instagram <span aria-hidden="true">↗</span></a>
+                </div>
+              </div>
               {banner.ctaLabel && banner.ctaHref && <Link className="button teal" href={banner.ctaHref}>{banner.ctaLabel}</Link>}
             </div>
             <div className="storefront-hero-proof" aria-label="배송 및 선별 안내">
