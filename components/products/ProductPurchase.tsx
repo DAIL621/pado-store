@@ -28,7 +28,7 @@ export function ProductPurchase({ product }: { product: Product }) {
         : undefined;
   const coupangPrice = option?.coupangPrice && option.coupangPrice > unitPrice ? option.coupangPrice : undefined;
   const coupangSavings = coupangPrice ? coupangPrice - unitPrice : 0;
-  const coupangSavingsRate = coupangPrice ? Math.floor(coupangSavings / coupangPrice * 1000) / 10 : 0;
+  const coupangSavingsRate = coupangPrice ? Math.round(coupangSavings / coupangPrice * 1000) / 10 : 0;
   const discountRate = regularPrice && regularPrice > unitPrice ? Math.round(((regularPrice - unitPrice) / regularPrice) * 100) : 0;
   const total = unitPrice * quantity;
   const regularTotal = regularPrice ? regularPrice * quantity : undefined;

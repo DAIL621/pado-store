@@ -126,7 +126,7 @@ export default function CartPage() {
                       {discountAmount > 0 && <small>{item.quantity}개 구매 시 총 {formatPrice(discountAmount)} 할인</small>}
                     </div>
                     {item.priceChanged && <small className="cart-price-updated">최신 판매가격으로 갱신되었습니다.</small>}
-                    {coupangPrice && <div className="cart-coupang-compare"><span>쿠팡가격 <del>{formatPrice(coupangPrice)}</del></span><strong>PADO 최저가</strong><small>쿠팡보다 <b>{formatPrice((coupangPrice - item.unitPrice) * item.quantity)}</b> 저렴해요!</small></div>}
+                    {coupangPrice && <div className="cart-coupang-compare"><span>쿠팡가격 <del>{formatPrice(coupangPrice)}</del></span><strong>공식몰 구매 혜택</strong><small>쿠팡보다 <b>{formatPrice((coupangPrice - item.unitPrice) * item.quantity)}</b> 저렴해요!</small></div>}
                     {hasStockLimit && getCustomerStockMessage(stock) && <small className={atStockLimit || isUnavailable ? "cart-stock-note limit" : "cart-stock-note"}>{getCustomerStockMessage(stock)}</small>}
                     <div className="cart-controls">
                       <div>
