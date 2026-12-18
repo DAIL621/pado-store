@@ -8,8 +8,8 @@ export function Footer() {
           <div className="footer-brand">파도스토리</div>
           <p>산지의 오늘을 식탁까지 정직하게 연결합니다.</p>
           <div className="footer-sns" aria-label="SNS">
-            <span>Instagram</span>
-            <span>Kakao Channel</span>
+            <a href="https://www.instagram.com/padostory/" target="_blank" rel="noopener noreferrer" aria-label="파도스토리 인스타그램 (새 탭)">Instagram</a>
+            <a href="https://pf.kakao.com/_xfZexon" target="_blank" rel="noopener noreferrer" aria-label="파도스토리 카카오채널 (새 탭)">카카오채널</a>
           </div>
         </div>
         <div>
