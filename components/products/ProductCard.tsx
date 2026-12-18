@@ -18,11 +18,12 @@ export function ProductCard({ product, compact = false }: { product: Product; co
   const compareAtPrice = product.normalPrice;
   const discountRate = product.discountRate;
   const highlights: Record<string, { label: string; tone: string }> = {
-    gwamegi: { label: "야채까지 한 세트", tone: "terracotta" },
-    "triploid-oyster": { label: "통영 삼배체굴", tone: "ocean" },
-    pomfret: { label: "깔끔한 손질 병어", tone: "plum" },
-    croaker: { label: "손질·반건조", tone: "amber" },
-    hairtail: { label: "목포 먹갈치", tone: "forest" },
+    gwamegi: { label: "술안주 추천", tone: "terracotta" },
+    "triploid-oyster": { label: "구이로 즐겨요", tone: "ocean" },
+    pomfret: { label: "손질 걱정 끝", tone: "plum" },
+    croaker: { label: "밥도둑 추천", tone: "amber" },
+    hairtail: { label: "손질 먹갈치", tone: "forest" },
+    mackerel: { label: "간편한 한 끼", tone: "indigo" },
   };
   const highlight = highlights[product.slug];
   const badgeLabel = highlight?.label ?? product.badge;
