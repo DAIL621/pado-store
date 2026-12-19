@@ -120,6 +120,7 @@ export default function CartPage() {
                     <span>{item.origin}</span>
                     <Link href={`/products/${item.productSlug}`}><h3>{item.name}</h3></Link>
                     <p>{item.optionLabel}</p>
+                    {item.bundleApplied && <small>2개 이상 묶음 할인 적용 · 쿠팡 2kg 묶음 단가 환산 비교</small>}
                     <div className="cart-price-benefit">
                       {regularPrice && <del>정상가 {formatPrice(regularPrice)}</del>}
                       <strong>{discountRate > 0 && <em>{discountRate}% 할인</em>}판매가 {formatPrice(item.unitPrice)}</strong>

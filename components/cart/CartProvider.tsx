@@ -1,9 +1,12 @@
 "use client";
 
+import { quantityPrices, readQuantityPricing, type QuantityPricing } from "@/lib/products/quantity-pricing";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { getCartLineItemCount } from "@/lib/cart/count";
 
 export type CartItem = {
+  quantityPricing?: QuantityPricing;
+  bundleApplied?: boolean;
   productSlug: string;
   name: string;
   origin: string;
@@ -66,6 +69,7 @@ function normalizeCartItem(item: Partial<CartItem>): CartItem | null {
     optionId: String(item.optionId),
     optionLabel: String(item.optionLabel),
     unitPrice,
+    quantityPricing: readQuantityPricing(item.quantityPricing, unitPrice),
     regularPrice: Number.isFinite(regularPrice) && Number(regularPrice) > unitPrice ? Number(regularPrice) : undefined,
     coupangPrice: Number.isFinite(coupangPrice) && Number(coupangPrice) > unitPrice ? Number(coupangPrice) : undefined,
     quantity: Math.max(1, Math.min(maxQuantity, Math.floor(quantity))),
@@ -149,9 +153,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return () => { cancelled = true; };
   }, [ready]);
 
+  const pricedItems = useMemo(() => items.map(item => ({ ...item, ...quantityPrices(item.unitPrice, item.coupangPrice, item.quantity, item.quantityPricing) })), [items]);
   const value = useMemo<CartContextValue>(() => ({
-    items,
-    selectedItems: items.filter((item) => selectedKeys.includes(getCartItemKey(item))),
+    items: pricedItems,
+    selectedItems: pricedItems.filter((item) => selectedKeys.includes(getCartItemKey(item))),
     selectedKeys,
     count: getCartLineItemCount(items),
     ready,
@@ -170,6 +175,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             image: next.image || item.image,
             optionLabel: next.optionLabel,
             unitPrice: next.unitPrice,
+            quantityPricing: next.quantityPricing,
             regularPrice: next.regularPrice,
             coupangPrice: next.coupangPrice,
             stock: next.stock,
@@ -199,7 +205,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setSelectedKeys([]);
     },
     clearCart: () => { setItems([]); setSelectedKeys([]); }
-  }), [items, ready, selectedKeys]);
+  }), [items, pricedItems, ready, selectedKeys]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

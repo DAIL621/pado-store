@@ -1,3 +1,5 @@
+import { readQuantityPricing } from "./quantity-pricing";
+
 type OptionPriceInput = { name: string; price: number; regular_price?: number | null; coupang_price?: number | null };
 type StoredOptionLike = { name?: string | null; price?: number | null; regular_price?: number | null; coupang_price?: number | null; price_delta?: number | null };
 
@@ -37,6 +39,7 @@ export function mapStoredOptionToPrices(option: StoredOptionLike, basePrice: num
   const coupangPriceValue = option.coupang_price ?? fallback?.coupangPrice ?? null;
   return {
     price,
+    quantityPricing: readQuantityPricing(record(record(detail).quantityPricing)[option.name ?? ""], price),
     regularPrice: regularPriceValue === null ? null : Number(regularPriceValue),
     coupangPrice: coupangPriceValue === null ? null : Number(coupangPriceValue)
   };

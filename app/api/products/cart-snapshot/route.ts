@@ -20,6 +20,7 @@ export async function POST(request: Request) {
       optionId: option.id,
       optionLabel: option.label,
       unitPrice,
+      quantityPricing: option.quantityPricing,
       regularPrice: option.regularPrice && option.regularPrice > unitPrice ? option.regularPrice : undefined,
       coupangPrice: option.coupangPrice && option.coupangPrice > unitPrice ? option.coupangPrice : undefined,
       stock: Number(option.stock ?? 0)

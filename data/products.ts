@@ -1,6 +1,7 @@
 import type { ProductDetail } from "@/lib/products/detail";
 
 export type ProductOption = {
+  quantityPricing?: import("@/lib/products/quantity-pricing").QuantityPricing;
   id: string;
   label: string;
   price?: number;

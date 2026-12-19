@@ -1,5 +1,6 @@
 "use client";
 
+import { quantityPrices } from "@/lib/products/quantity-pricing";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatPrice, Product } from "@/data/products";
@@ -19,14 +20,15 @@ export function ProductPurchase({ product }: { product: Product }) {
   const cartQuantityForOption = items.find((item) => item.productSlug === product.slug && item.optionId === optionId)?.quantity ?? 0;
   const remainingStock = Math.max(0, selectedStock - cartQuantityForOption);
   const isSoldOut = !option || selectedStock <= 0;
-  const unitPrice = option ? option.price ?? product.price + option.priceDelta : product.price;
+  const baseUnitPrice = option ? option.price ?? product.price + option.priceDelta : product.price;
+  const { unitPrice, coupangPrice, bundleApplied } = quantityPrices(baseUnitPrice, option?.coupangPrice, quantity, option?.quantityPricing);
   const regularPrice =
     option?.regularPrice && option.regularPrice >= unitPrice
       ? option.regularPrice
       : unitPrice === product.price && product.normalPrice > unitPrice
         ? product.normalPrice
         : undefined;
-  const coupangPrice = option?.coupangPrice && option.coupangPrice > unitPrice ? option.coupangPrice : undefined;
+
   const coupangSavings = coupangPrice ? coupangPrice - unitPrice : 0;
   const coupangSavingsRate = coupangPrice ? Math.round(coupangSavings / coupangPrice * 1000) / 10 : 0;
   const discountRate = regularPrice && regularPrice > unitPrice ? Math.round(((regularPrice - unitPrice) / regularPrice) * 100) : 0;
@@ -79,13 +81,14 @@ export function ProductPurchase({ product }: { product: Product }) {
       image: product.image,
       optionId,
       optionLabel: option.label,
-      unitPrice,
+      unitPrice: baseUnitPrice,
+      quantityPricing: option.quantityPricing,
       regularPrice: option.regularPrice && option.regularPrice > unitPrice
         ? option.regularPrice
         : unitPrice === product.price && product.normalPrice > unitPrice
           ? product.normalPrice
           : undefined,
-      coupangPrice,
+      coupangPrice: option.coupangPrice,
       quantity,
       stock: selectedStock
     });
@@ -107,6 +110,7 @@ export function ProductPurchase({ product }: { product: Product }) {
           <strong>{formatPrice(total)}</strong>
         </div>
       </div>
+      {option?.quantityPricing && <p className="cart-price-updated">{bundleApplied ? "2개 이상 묶음 할인 적용 · 쿠팡 2kg 묶음 단가 환산 비교" : "같은 옵션 2개 이상 구매 시 묶음 할인 자동 적용"}</p>}
       {coupangTotal && (
         <div className="purchase-coupang-compare" aria-live="polite">
           <div>

@@ -105,6 +105,7 @@ function toProduct(row: ProductRow): Product {
         price: pricing.price,
         regularPrice: pricing.regularPrice && pricing.regularPrice > pricing.price ? pricing.regularPrice : undefined,
         coupangPrice: pricing.coupangPrice && pricing.coupangPrice > pricing.price ? pricing.coupangPrice : undefined,
+        quantityPricing: pricing.quantityPricing,
         stock: option.stock
       };
     })

@@ -274,7 +274,7 @@ export default function CheckoutPage() {
           {items.length ? (
             items.map((item) => (
               <div key={`${item.productSlug}-${item.optionId}`}>
-                <span>{item.name} × {item.quantity}</span>
+                <span>{item.name} × {item.quantity}{item.bundleApplied && <small> · 묶음 할인 적용 (쿠팡 2kg 단가 환산)</small>}</span>
                 <b>{formatPrice(item.unitPrice * item.quantity)}</b>
               </div>
             ))
