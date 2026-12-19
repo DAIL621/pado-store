@@ -52,6 +52,19 @@ export function HomeSections({ products: _products }: { products: Product[] }) {
       <section className="section origin-story" id="today-sea">
         <div className="shell">
           <h2 className="origin-mobile-title">산지 이야기</h2>
+          <article className="market-film" aria-labelledby="market-film-title">
+            <div className="market-film-copy">
+              <span className="eyebrow">산지 현장 기록 · 2026.12.18 촬영</span>
+              <h2 id="market-film-title">조기와 갈치가 들어온 날</h2>
+              <p>목포 선어 위판장에서 직접 살펴본 조기와 갈치.<br />상자마다 다른 크기와 상태를 현장 영상으로 만나보세요.</p>
+            </div>
+            <video controls playsInline muted preload="metadata" poster="https://wvbdtiewkmwbdelajohy.supabase.co/storage/v1/object/public/product-images/stories/20261218/poster-664ff2d1dba39204.jpg" aria-label="2026년 12월 18일 목포 선어 위판장 조기와 갈치 현장 영상">
+              <source src="https://wvbdtiewkmwbdelajohy.supabase.co/storage/v1/object/public/product-images/stories/20261218/video-124ca4059e5819f6.mp4" type="video/mp4" />
+              브라우저가 동영상 재생을 지원하지 않습니다.
+            </video>
+            <p className="market-film-note">약 57초 · 소리를 켜면 현장 설명을 들을 수 있습니다. 촬영 당시 안내로, 현재 판매 구성과 가격은 각 상품에서 확인해 주세요.</p>
+            <div className="market-film-links"><Link href="/products/croaker">손질 참조기 보기 →</Link><Link href="/products/hairtail">손질 먹갈치 보기 →</Link></div>
+          </article>
           <div className="origin-story-grid">
           <div className="origin-story-image">
             <Image src="/images/story/tongyeong-port-ships.webp" alt="대한민국 경상남도 통영항의 실제 어선과 바다 풍경" fill sizes="(max-width: 800px) 100vw, 50vw" />
