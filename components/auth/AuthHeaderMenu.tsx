@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
@@ -16,6 +17,9 @@ function UserIcon() {
 }
 
 export function AuthHeaderMenu() {
+  const pathname = usePathname();
+  const loginNext = pathname === "/" ? "/" : "/mypage";
+  const [showKakaoSuccess, setShowKakaoSuccess] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -37,6 +41,21 @@ export function AuthHeaderMenu() {
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!user || pathname !== "/") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("login") !== "kakao-success") return;
+    url.searchParams.delete("login");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    setShowKakaoSuccess(true);
+  }, [pathname, user]);
+
+  useEffect(() => {
+    if (!showKakaoSuccess) return;
+    const timeout = window.setTimeout(() => setShowKakaoSuccess(false), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [showKakaoSuccess]);
+
   if (loading) {
     return <span className="auth-loading">확인중</span>;
   }
@@ -44,16 +63,25 @@ export function AuthHeaderMenu() {
   if (!user) {
     return (
       <div className="auth-menu">
-        <Link href="/login?next=/mypage" className="mini-link" aria-label="로그인 화면 열기">
+        <Link href={`/login?next=${encodeURIComponent(loginNext)}`} className="mini-link" aria-label="로그인 화면 열기">
           로그인
         </Link>
-        <KakaoLoginButton />
+        <KakaoLoginButton nextPath={loginNext} />
       </div>
     );
   }
 
   return (
     <div className="auth-menu">
+      {showKakaoSuccess && pathname === "/" && (
+        <div role="status" style={{
+          position: "fixed", top: 92, left: "50%", transform: "translateX(-50%)",
+          zIndex: 100, padding: "12px 18px", borderRadius: 12, whiteSpace: "nowrap",
+          background: "#103b49", color: "#fff", boxShadow: "0 4px 16px #0003"
+        }}>
+          카카오 로그인이 완료됐어요
+        </div>
+      )}
       <span className="user-email">{user.email ?? "파도스토리 고객"}</span>
       <Link href="/mypage" className="mini-link profile-mini-link" aria-label="마이페이지">
         <UserIcon />
