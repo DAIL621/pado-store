@@ -13,6 +13,7 @@ import { getSiteUrl } from "@/lib/site-url";
 const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
+  verification: { other: { "naver-site-verification": "472f9cf7a0956fbc00f26b0e0d0e0a77ba7928b7" } },
   metadataBase: new URL(siteUrl),
   title: { default: "파도스토리 | 산지 직송 수산물", template: "%s | 파도스토리" },
   description: "통영·완도·목포 산지의 신선한 수산물을 식탁까지 연결합니다.",
