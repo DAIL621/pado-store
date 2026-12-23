@@ -10,6 +10,8 @@ export async function GET(request: Request) {
   const next = requestUrl.searchParams.get("next");
   const safeNext = sanitizeNextPath(next);
 
+  const destination = new URL(safeNext, request.url);
+
   if (code) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
@@ -58,10 +60,14 @@ export async function GET(request: Request) {
         }
       }
     }
+
+    if (user?.app_metadata.provider === "kakao" && destination.pathname === "/") {
+      destination.searchParams.set("login", "kakao-success");
+    }
   } else {
     const limited = await enforceRateLimit(request, "oauthFailure");
     if (!limited.ok) return limited.response;
   }
 
-  return NextResponse.redirect(new URL(safeNext, request.url));
+  return NextResponse.redirect(destination);
 }
