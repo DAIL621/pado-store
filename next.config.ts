@@ -12,7 +12,7 @@ const contentSecurityPolicy = [
   "media-src 'self' https://wvbdtiewkmwbdelajohy.supabase.co/storage/v1/object/public/product-images/",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.tosspayments.com https://developers.kakao.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.tosspayments.com https://developers.kakao.com https://t1.kakaocdn.net",
   [
     "connect-src 'self'",
     ...(isLocalTest ? ["http://127.0.0.1:54321", "ws://127.0.0.1:54321"] : []),
@@ -25,7 +25,7 @@ const contentSecurityPolicy = [
     "https://kauth.kakao.com",
     "https://kapi.kakao.com"
   ].join(" "),
-  "frame-src https://*.tosspayments.com https://js.tosspayments.com https://kauth.kakao.com",
+  "frame-src https://*.tosspayments.com https://js.tosspayments.com https://kauth.kakao.com https://postcode.map.kakao.com",
   ...(isHttpPreview ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
