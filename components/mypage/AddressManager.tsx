@@ -67,10 +67,12 @@ export default function AddressManager() {
   const detailInput = useRef<HTMLInputElement>(null);
   const searchVersion = useRef(0);
 
-  const openAddressSearch = async () => {
+  const searchStartedFromAdd = useRef(false);
+  const openAddressSearch = async (fromAdd = false) => {
     const dialog = searchDialog.current;
     const frame = searchFrame.current;
     if (!dialog || !frame || dialog.open) return;
+    searchStartedFromAdd.current = fromAdd;
     const version = ++searchVersion.current;
     frame.replaceChildren();
     setSearchMessage("주소 검색을 불러오는 중입니다.");
@@ -143,7 +145,7 @@ export default function AddressManager() {
     setEditingId(null);
     setForm(emptyForm);
     showForm();
-    void openAddressSearch();
+    void openAddressSearch(true);
   };
 
   const edit = (address: UserAddress) => {
@@ -211,7 +213,7 @@ export default function AddressManager() {
           <button type="button" className="button" onClick={() => searchDialog.current?.close()}>직접 입력</button>
           <button type="button" className="button" onClick={() => {
             searchDialog.current?.close();
-            formDialog.current?.close();
+            if (searchStartedFromAdd.current) formDialog.current?.close();
           }}>닫기</button>
         </div>
       </div>
