@@ -207,7 +207,13 @@ export default function AddressManager() {
       onClose={() => { if (!searchDialog.current?.open) searchFrame.current?.replaceChildren(); }}>
       <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
         <h3 id="mypage-address-search-title">배송지 주소 검색</h3>
-        <button type="button" className="button" onClick={() => searchDialog.current?.close()}>직접 입력</button>
+        <div className="pado-address-search-actions">
+          <button type="button" className="button" onClick={() => searchDialog.current?.close()}>직접 입력</button>
+          <button type="button" className="button" onClick={() => {
+            searchDialog.current?.close();
+            formDialog.current?.close();
+          }}>닫기</button>
+        </div>
       </div>
       {searchMessage && <p role="status">{searchMessage}</p>}
       <div ref={searchFrame} className="pado-address-search-frame" />
@@ -254,6 +260,8 @@ export default function AddressManager() {
       .pado-address-default { display: flex; align-items: center; min-height: 34px; }
       .pado-address-actions { display: flex; justify-content: flex-end; gap: 8px; }
       button { min-height: 44px; }
+      .pado-address-search-actions { display: flex; gap: 6px; flex-shrink: 0; }
+      .pado-address-search-actions > button { padding-inline: 10px; white-space: nowrap; }
       .pado-address-search-frame {
         height: min(480px, max(180px, calc(var(--address-viewport-height, 100dvh) - 120px)));
         margin-top: 8px;
