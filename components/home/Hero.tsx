@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Product } from "@/data/products";
+import { formatPrice, type Product } from "@/data/products";
+import styles from "./Hero.module.css";
 import { ProductCard } from "@/components/products/ProductCard";
 import type { HomeBanner } from "@/lib/site/home-banner";
 
@@ -19,8 +20,20 @@ export function Hero({ products, banner }: { products: Product[]; banner: HomeBa
     .filter((product) => product.options.some((option) => Number(option.stock ?? 0) > 0))
     .map((product) => product.name))].slice(0, 5);
 
+  const available = products.filter((product) =>
+    product.isActive !== false && product.options.some((option) => Number(option.stock ?? 0) > 0)
+  );
+  const preferred = ["triploid-oyster", "gwamegi"].flatMap((slug) =>
+    available.filter((product) => product.slug === slug)
+  );
+  const featured = [...new Set([...preferred, ...available])].slice(0, 2);
+  const shortNames: Record<string, string> = {
+    "triploid-oyster": "통영 삼배체굴",
+    gwamegi: "구룡포 과메기"
+  };
+
   return (
-    <section className="storefront-intro" id="recommend" aria-label="파도스토리 산지 직송">
+    <section className={`storefront-intro ${styles.intro}`} id="recommend" aria-label="파도스토리 산지 직송">
       <article className={banner.showText ? "storefront-hero" : "storefront-hero image-only"}>
         <picture className="storefront-hero-media">
           {banner.mobileImageUrl && <source media="(max-width: 600px)" srcSet={banner.mobileImageUrl} />}
@@ -30,8 +43,11 @@ export function Hero({ products, banner }: { products: Product[]; banner: HomeBa
           <div className="storefront-hero-content shell">
             <div className="storefront-hero-copy">
               {banner.eyebrow && <span className="eyebrow">{banner.eyebrow}</span>}
-              <h1>{banner.headline}</h1>
-              {banner.description && <p>{banner.description}</p>}
+              <h1>
+                <span className={styles.desktopHeadline}>{banner.headline}</span>
+                <span className={styles.mobileHeadline}>목포·통영·완도에서 보내는 제철 수산물</span>
+              </h1>
+              {banner.description && <p className={styles.desktopDescription}>{banner.description}</p>}
               <div className="hero-social">
                 <span className="hero-social-note">산지 소식과 구매 혜택, 카카오채널에서 만나세요</span>
                 <div className="hero-social-actions">
@@ -51,6 +67,26 @@ export function Hero({ products, banner }: { products: Product[]; banner: HomeBa
       </article>
 
       <div className="shell storefront-home-body">
+        <section className={styles.mobileProducts} aria-labelledby="mobile-home-products">
+          <h2 id="mobile-home-products">지금 만나보는 수산물</h2>
+          {featured.length > 0 && (
+            <div className={styles.productGrid}>
+              {featured.map((product) => (
+                <Link className={styles.product} href={`/products/${product.slug}`} key={product.slug}>
+                  <div className={styles.productImage}>
+                    {product.image && <Image src={product.image} alt="" fill sizes="(max-width: 600px) 48vw, 1px" />}
+                  </div>
+                  <div className={styles.productDetails}>
+                    <strong>{shortNames[product.slug] ?? product.name}</strong>
+                    <span>{formatPrice(product.price)}부터</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+          <Link className={styles.seeAll} href="/products">전체 상품 보기 <span aria-hidden="true">›</span></Link>
+        </section>
+
         <section className="storefront-discovery" aria-label="상품 검색과 카테고리">
           <form action="/products" className="storefront-search">
             <label htmlFor="home-product-search">
