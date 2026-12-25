@@ -71,4 +71,11 @@
   .admin-inline-shipment{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto}
   .admin-inline-shipment select{grid-column:auto}
 }
+.admin-orders-panel .admin-order-list-heading,.admin-order-row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.admin-order-row-actions{justify-content:flex-end}
+.admin-order-archive-button{border:1px solid var(--line);border-radius:8px;background:#fff;color:#a6312e;padding:6px 10px;font:inherit}
+.admin-order-archive-button:disabled{opacity:.5}
+@media(max-width:700px){
+  .admin-order-list-heading button,.admin-order-row-actions button{min-height:44px}
+}
 @media(prefers-reduced-motion:reduce){.admin-order-summary-cards button,.admin-orders-table tbody tr{transition:none!important}}
