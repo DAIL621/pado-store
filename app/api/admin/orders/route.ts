@@ -43,6 +43,7 @@ export async function GET(request: Request) {
   const payment = params.get("payment") ?? "all";
   const sort = params.get("sort") ?? "created_desc";
   const includeTest = params.get("includeTest") === "true";
+  const archived = params.get("archived") === "true";
   const keyword = safeSearch(params.get("q") ?? "");
   const bounds = dateBounds(params.get("range") ?? "all", params.get("dateFrom") ?? "", params.get("dateTo") ?? "");
   const supabase = createAdminClient();
@@ -83,8 +84,9 @@ export async function GET(request: Request) {
   }
 
   let query = supabase.from("orders").select("*, order_items(*), shipments(*), payments(*), refunds(status), profiles(name)", { count: "exact" });
+  query = archived ? query.not("admin_archived_at", "is", null) : query.is("admin_archived_at", null);
   if (status !== "all" && allowedStatuses.has(status)) query = query.eq("status", status);
-  if (!includeTest && testIds.length) query = query.not("id", "in", `(${testIds.join(",")})`);
+  if (!archived && !includeTest && testIds.length) query = query.not("id", "in", `(${testIds.join(",")})`);
   if (matchedIds) query = matchedIds.length ? query.in("id", matchedIds) : query.eq("id", "00000000-0000-0000-0000-000000000000");
   if (bounds.from) query = query.gte("created_at", bounds.from);
   if (bounds.to) query = query.lte("created_at", bounds.to);
@@ -112,7 +114,7 @@ export async function GET(request: Request) {
     todayQuery = todayQuery.not("id", "in", excludeTests); waitingQuery = waitingQuery.not("id", "in", excludeTests); missingQuery = missingQuery.not("id", "in", excludeTests); shippingQuery = shippingQuery.not("id", "in", excludeTests); cancelQuery = cancelQuery.not("id", "in", excludeTests);
   }
   const [todayCount, waitingCount, missingTrackingCount, shippingCount, cancelCount] = await Promise.all([
-    todayQuery, waitingQuery, missingQuery, shippingQuery, cancelQuery
+    ...[todayQuery, waitingQuery, missingQuery, shippingQuery, cancelQuery].map((query) => query.is("admin_archived_at", null))
   ]);
   const total = count ?? 0;
   return NextResponse.json({ ok: true, orders: (data ?? []).map((order) => ({ ...order, internal_note: noteMap.get(order.id) ?? "", is_test: testIds.includes(order.id) })), hiddenTestCount: testIds.length, pagination: { page, pageSize, total, pageCount: Math.max(1, Math.ceil(total / pageSize)) }, summary: { today: todayCount.count ?? 0, waiting: waitingCount.count ?? 0, missingTracking: missingTrackingCount.count ?? 0, shipping: shippingCount.count ?? 0, cancelRequested: cancelCount.count ?? 0 } });
