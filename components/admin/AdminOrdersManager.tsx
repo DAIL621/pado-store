@@ -200,7 +200,7 @@ export function AdminOrdersManager() {
     try {
       const response = await fetch("/api/admin/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: selectedIds, status }) });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "선택한 주문의 상태를 변경하지 못했습니다.");
+      if (!response.ok && !Array.isArray(result.failed)) throw new Error(result.message || "선택한 주문의 상태를 변경하지 못했습니다.");
       const bulkMessage = `일괄 처리: 성공 ${result.succeeded?.length ?? 0}건 · 실패 ${result.failed?.length ?? 0}건${result.failed?.some((item: { reason: string }) => item.reason === "송장번호 없음") ? " (송장 없는 주문 제외)" : ""}`;
       setToast({ tone: result.failed?.length ? "warning" : "success", text: bulkMessage });
       setSelectedIds([]);
