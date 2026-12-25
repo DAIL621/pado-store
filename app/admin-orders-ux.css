@@ -117,6 +117,13 @@
 }
 
 .admin-orders-feedback { min-height: 1.4em; }
+.admin-order-bulk > div { align-items: center; flex-wrap: wrap; }
+.admin-order-bulk-note { color: var(--muted); font-size: 13px; }
+
+@media (max-width: 700px) {
+  .admin-order-bulk button { min-height: 44px; }
+  .admin-order-bulk-note { grid-column: 1 / -1; }
+}
 
 @keyframes admin-orders-spin { to { transform: rotate(360deg); } }
 

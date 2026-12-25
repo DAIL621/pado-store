@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { formatPrice } from "@/data/products";
 import { buildTrackingUrl } from "@/lib/shipping/tracking-url";
 import { isValidTrackingNumber, TRACKING_NUMBER_MESSAGE } from "@/lib/shipping/tracking";
-import { canAdminChangeOrderStatus, hasApprovedPayment, isOperationOrderStatus, orderStatusLabels, resolveTrackingSaveStatus, type OperationOrderStatus } from "@/lib/operations/status";
+import { canAdminChangeOrderStatus, hasApprovedPayment, isOperationOrderStatus, needsTrackingNumber, orderStatusLabels, resolveTrackingSaveStatus, type OperationOrderStatus } from "@/lib/operations/status";
 import { classifyRefundResponse, refundBlockCode, type RefundState } from "@/lib/payments/refund-state";
 import { AdminToast } from "@/components/admin/ui";
 
@@ -124,6 +124,12 @@ export function AdminOrdersManager() {
   const updateDraft = (id: string, field: keyof ShippingDraft, next: string) => { setRowErrors((current) => ({ ...current, [id]: "" })); setSavedId(null); setDrafts((current) => ({ ...current, [id]: { ...(current[id] ?? { carrier: "CJ대한통운", trackingNumber: "" }), [field]: next } })); };
   const pageIds = orders.map((order) => order.id);
   const allSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
+  const selectedOrders = orders.filter((order) => selectedIds.includes(order.id));
+  const bulkActions = (["preparing", "shipped", "delivered"] as const).map((status) => ({
+    status,
+    ids: selectedOrders.filter((order) => order.status !== status && canOperate(order, status)
+      && (!needsTrackingNumber(status) || Boolean(shipmentOf(order)?.tracking_number?.trim()))).map((order) => order.id)
+  })).filter(({ ids }) => ids.length > 0);
   const listPending = filterPending || loading || loadedParams !== paramsKey;
   const orderAction = Object.values(working).find((action) => action !== undefined);
   const pendingMessage = bulkPending ? "선택한 주문 상태 변경 중…"
@@ -192,13 +198,12 @@ export function AdminOrdersManager() {
     }
   };
 
-  const bulkStatus = async (status: OperationOrderStatus) => {
-    if (bulkPending || orderAction || listPending) return;
-    if (!orders.some((order) => selectedIds.includes(order.id) && canOperate(order, status))) return;
-    if (!selectedIds.length || !window.confirm(`선택한 ${selectedIds.length}건을 ${statusLabels[status]} 상태로 변경하시겠습니까?`)) return;
+  const bulkStatus = async (status: OperationOrderStatus, ids: string[]) => {
+    if (bulkPending || orderAction || listPending || !ids.length) return;
+    if (!window.confirm(`선택 ${selectedOrders.length}건 중 변경 가능한 ${ids.length}건을 ${statusLabels[status]} 상태로 변경하시겠습니까?`)) return;
     setBulkPending(status);
     try {
-      const response = await fetch("/api/admin/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: selectedIds, status }) });
+      const response = await fetch("/api/admin/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, status }) });
       const result = await response.json();
       if (!response.ok && !Array.isArray(result.failed)) throw new Error(result.message || "선택한 주문의 상태를 변경하지 못했습니다.");
       const bulkMessage = `일괄 처리: 성공 ${result.succeeded?.length ?? 0}건 · 실패 ${result.failed?.length ?? 0}건${result.failed?.some((item: { reason: string }) => item.reason === "송장번호 없음") ? " (송장 없는 주문 제외)" : ""}`;
@@ -246,13 +251,23 @@ export function AdminOrdersManager() {
       <button type="button" onClick={() => updateParams({ status: "shipped" })}><span>배송중</span><strong>{summary.shipping}건</strong></button>
       <button type="button" className="danger" onClick={() => updateParams({ status: "return_requested" })}><span>취소 요청</span><strong>{summary.cancelRequested}건</strong></button>
     </section>
-    <div className="admin-order-bulk"><strong>{selectedIds.length ? `${selectedIds.length}건 선택됨` : "주문을 선택하세요"}</strong><div>{(["preparing", "shipped", "delivered"] as const).map((status) => <button type="button" key={status} disabled={Boolean(pendingMessage) || !orders.some((order) => selectedIds.includes(order.id) && canOperate(order, status))} onClick={() => void bulkStatus(status)}>{bulkPending === status ? "변경 중…" : statusLabels[status]}</button>)}<button disabled title="CSV 송장 업로드 확장 지점">일괄 송장 입력 준비</button></div></div>
     <p className="admin-note admin-orders-feedback" role="status">{pendingMessage ? "" : message}</p>
     <section className="admin-panel admin-orders-panel" aria-busy={Boolean(pendingMessage)}>
       <div className="admin-order-list-heading">
         <div><h2>{archivedView ? "삭제한 주문" : "주문 목록"}</h2><span className="admin-message">총 {pagination.total}건 · 현재 {pageStart}~{pageEnd} 표시 · {pagination.pageSize}개 보기</span></div>
         <button type="button" className="admin-action-primary" onClick={() => { setSelectedIds([]); updateParams({ archived: archivedView ? null : "true" }); }}>{archivedView ? "주문 목록으로" : "삭제한 주문 보기"}</button>
-      </div><div className="table-wrap"><table className="admin-orders-table"><thead><tr><th><input type="checkbox" aria-label="현재 페이지 전체선택" checked={allSelected} onChange={(event) => setSelectedIds(event.target.checked ? pageIds : [])} /></th><th>주문·고객</th><th>상태</th><th>상품·메모</th><th>택배사·송장</th><th>결제금액</th><th>관리</th></tr></thead><tbody>
+      </div>
+      {selectedOrders.length > 0 && <div className="admin-order-bulk" aria-label="선택한 주문 일괄 처리">
+        <strong role="status">{selectedOrders.length}건 선택됨</strong>
+        <div>
+          {bulkActions.map(({ status, ids }) => <button type="button" key={status} disabled={Boolean(pendingMessage)} onClick={() => void bulkStatus(status, ids)}>
+            {bulkPending === status ? "변경 중…" : `${statusLabels[status]} (${ids.length}건)`}
+          </button>)}
+          {!bulkActions.length && <span className="admin-order-bulk-note">선택한 주문에서 변경 가능한 상태가 없습니다.</span>}
+          <button type="button" disabled={Boolean(bulkPending)} onClick={() => setSelectedIds([])}>선택 해제</button>
+        </div>
+      </div>}
+      <div className="table-wrap"><table className="admin-orders-table"><thead><tr><th><input type="checkbox" aria-label="현재 페이지 전체선택" checked={allSelected} onChange={(event) => setSelectedIds(event.target.checked ? pageIds : [])} /></th><th>주문·고객</th><th>상태</th><th>상품·메모</th><th>택배사·송장</th><th>결제금액</th><th>관리</th></tr></thead><tbody>
       {orders.map((order) => { const rowPending = Boolean(working[order.id] || bulkPending || listPending); const shipment = shipmentOf(order); const draft = drafts[order.id]; const age = Date.now() - new Date(order.created_at).getTime(); const urgent = !shipment?.tracking_number && ["paid", "preparing"].includes(order.status); return <tr key={order.id}>
         <td><input type="checkbox" aria-label={`${order.order_no} 선택`} checked={selectedIds.includes(order.id)} onChange={(event) => setSelectedIds((current) => event.target.checked ? [...current, order.id] : current.filter((id) => id !== order.id))} /></td>
         <td><button className="admin-order-number" onClick={() => setSelectedOrder(order)}>{order.order_no}</button><strong>{order.profiles?.name || order.recipient_name}</strong><a href={`tel:${order.recipient_phone}`}>{order.recipient_phone}</a><small>{new Date(order.created_at).toLocaleString("ko-KR")}</small></td>
