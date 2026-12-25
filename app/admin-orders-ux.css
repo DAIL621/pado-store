@@ -79,3 +79,47 @@
   .admin-order-list-heading button,.admin-order-row-actions button{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.admin-order-summary-cards button,.admin-orders-table tbody tr{transition:none!important}}
+
+.admin-orders-progress {
+  position: fixed;
+  z-index: 90;
+  top: max(12px, calc(env(safe-area-inset-top) + 8px));
+  inset-inline: 12px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.admin-orders-progress-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid #0c5153;
+  border-radius: 12px;
+  background: #10494c;
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(7, 48, 53, .25);
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.admin-orders-progress-spinner {
+  flex: 0 0 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, .4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: admin-orders-spin .8s linear infinite;
+}
+
+.admin-orders-feedback { min-height: 1.4em; }
+
+@keyframes admin-orders-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-orders-progress-spinner { animation: none; }
+}

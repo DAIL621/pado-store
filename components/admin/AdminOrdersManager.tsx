@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { formatPrice } from "@/data/products";
 import { buildTrackingUrl } from "@/lib/shipping/tracking-url";
@@ -15,6 +15,7 @@ type Payment = { method: string | null; status: string; amount: number; payment_
 type AdminOrder = { id: string; order_no: string; status: string; recipient_name: string; recipient_phone: string; postcode: string | null; address: string; address_detail: string | null; memo: string | null; internal_note?: string; total_amount: number; created_at: string; profiles?: { name?: string | null } | null; order_items?: OrderItem[]; shipments?: Shipment | Shipment[] | null; payments?: Payment | Payment[] | null; refunds?: RefundState[]; security_version?: number };
 type Pagination = { page: number; pageSize: number; total: number; pageCount: number };
 type ShippingDraft = { carrier: string; trackingNumber: string };
+type OrderAction = "saving" | "changing" | "deleting" | "restoring";
 type OperationsSummary = { today: number; waiting: number; missingTracking: number; shipping: number; cancelRequested: number };
 
 const statuses = ["pending", "paid", "preparing", "delivery_ready", "shipped", "delivered", "cancelled", "return_requested", "returned", "refunded"] as const;
@@ -32,6 +33,12 @@ const itemSummary = (order: AdminOrder) => {
   return `${compactProductName(first.product_name)} ${first.option_name} ×${first.quantity}${items.length > 1 ? ` · 외 ${items.length - 1}건` : ""}`;
 };
 const csvCell = (value: unknown) => `"${String(value ?? "").replace(/\r?\n/g, " ").replace(/"/g, '""')}"`;
+const actionLabels: Record<OrderAction, string> = {
+  saving: "송장번호 저장 중…",
+  changing: "주문 상태 변경 중…",
+  deleting: "주문 삭제 중…",
+  restoring: "주문 복구 중…"
+};
 
 export function AdminOrdersManager() {
   const router = useRouter();
@@ -46,26 +53,35 @@ export function AdminOrdersManager() {
   const [drafts, setDrafts] = useState<Record<string, ShippingDraft>>({});
   const [message, setMessage] = useState("주문 목록을 불러오는 중입니다.");
   const [loading, setLoading] = useState(true);
-  const [working, setWorking] = useState<string[]>([]);
+  const [loadedParams, setLoadedParams] = useState<string | null>(null);
+  const [filterPending, startFilterTransition] = useTransition();
+  const [working, setWorking] = useState<Partial<Record<string, OrderAction>>>({});
+  const [bulkPending, setBulkPending] = useState<OperationOrderStatus | null>(null);
   const [summary, setSummary] = useState<OperationsSummary>({ today: 0, waiting: 0, missingTracking: 0, shipping: 0, cancelRequested: 0 });
+  const currentParams = useRef(paramsKey);
+  const requestSequence = useRef(0);
   const trackingRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [savedId, setSavedId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ tone: "success" | "danger" | "warning"; text: string } | null>(null);
 
   const value = (key: string, fallback = "all") => searchParams.get(key) ?? fallback;
-  const updateParams = useCallback((updates: Record<string, string | null>) => {
-    const next = new URLSearchParams(paramsKey);
+  const updateParams = useCallback((updates: Record<string, string | null>, reset = false) => {
+    const next = new URLSearchParams(reset ? "" : paramsKey);
     for (const [key, nextValue] of Object.entries(updates)) nextValue && nextValue !== "all" ? next.set(key, nextValue) : next.delete(key);
     if (!("page" in updates)) next.delete("page");
-    router.replace(`/admin/orders${next.size ? `?${next}` : ""}`, { scroll: false });
+    if (next.toString() === paramsKey) return;
+    startFilterTransition(() => router.replace(`/admin/orders${next.size ? `?${next}` : ""}`, { scroll: false }));
   }, [paramsKey, router]);
 
   const loadOrders = useCallback(async () => {
+    if (currentParams.current !== paramsKey) return;
+    const sequence = ++requestSequence.current;
     setLoading(true);
     try {
       const response = await fetch(`/api/admin/orders${paramsKey ? `?${paramsKey}` : ""}`, { cache: "no-store" });
       const result = await response.json();
+      if (sequence !== requestSequence.current) return;
       if (!response.ok) throw new Error(result.message);
       const nextOrders = result.orders ?? [];
       const nextPage = result.pagination;
@@ -79,30 +95,60 @@ export function AdminOrdersManager() {
       setDrafts(Object.fromEntries(nextOrders.map((order: AdminOrder) => [order.id, { carrier: shipmentOf(order)?.carrier || "CJ대한통운", trackingNumber: shipmentOf(order)?.tracking_number || "" }])));
       setSelectedIds((current) => current.filter((id) => nextOrders.some((order: AdminOrder) => order.id === id)));
       setMessage(`검색 조건에 맞는 주문 ${result.pagination?.total ?? 0}건입니다.`);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "주문 목록을 불러오지 못했습니다."); }
-    finally { setLoading(false); }
+    } catch (error) {
+      if (sequence !== requestSequence.current) return;
+      const text = error instanceof Error && error.message ? error.message : "주문 목록을 불러오지 못했습니다.";
+      setMessage(text);
+      setToast({ tone: "danger", text });
+    } finally {
+      if (sequence === requestSequence.current) {
+        setLoadedParams(paramsKey);
+        setLoading(false);
+      }
+    }
   }, [paramsKey, updateParams]);
 
   useEffect(() => { setQuery(searchParams.get("q") ?? ""); }, [paramsKey, searchParams]);
-  useEffect(() => { void loadOrders(); }, [loadOrders]);
+  useEffect(() => { currentParams.current = paramsKey; void loadOrders(); }, [paramsKey, loadOrders]);
   useEffect(() => { const close = (event: KeyboardEvent) => { if (event.key === "Escape") setSelectedOrder(null); }; window.addEventListener("keydown", close); return () => window.removeEventListener("keydown", close); }, []);
 
-  const submitSearch = (event: React.FormEvent) => { event.preventDefault(); updateParams({ q: query.trim() || null }); };
+  const submitSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const nextQuery = query.trim();
+    if (nextQuery === (searchParams.get("q") ?? "") && !searchParams.has("page")) {
+      if (!filterPending) void loadOrders();
+      return;
+    }
+    updateParams({ q: nextQuery || null });
+  };
   const updateDraft = (id: string, field: keyof ShippingDraft, next: string) => { setRowErrors((current) => ({ ...current, [id]: "" })); setSavedId(null); setDrafts((current) => ({ ...current, [id]: { ...(current[id] ?? { carrier: "CJ대한통운", trackingNumber: "" }), [field]: next } })); };
   const pageIds = orders.map((order) => order.id);
   const allSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
+  const listPending = filterPending || loading || loadedParams !== paramsKey;
+  const orderAction = Object.values(working).find((action) => action !== undefined);
+  const pendingMessage = bulkPending ? "선택한 주문 상태 변경 중…"
+    : orderAction ? actionLabels[orderAction]
+    : listPending ? "주문 목록 불러오는 중…" : "";
+
+  const finishOrderAction = (id: string) => {
+    setWorking((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  };
 
   const patchOrder = async (order: AdminOrder, body: Record<string, unknown>, success: string) => {
-    if (working.includes(order.id)) return false;
+    if (working[order.id] || bulkPending || listPending) return false;
     if (body.status !== undefined && (!isOperationOrderStatus(body.status) || !canOperate(order, body.status))) { setMessage("결제 승인 또는 주문 상태를 확인해주세요."); return false; }
-    setWorking((current) => [...current, order.id]);
+    setWorking((current) => ({ ...current, [order.id]: "trackingNumber" in body ? "saving" : "changing" }));
     try {
       const response = await fetch(`/api/admin/orders/${order.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
       setMessage(success); setRowErrors((current) => ({ ...current, [order.id]: "" })); setSavedId(order.id); setToast({ tone: "success", text: success }); await loadOrders(); return true;
     } catch (error) { const text = error instanceof Error ? error.message : "저장에 실패했습니다."; setMessage(text); setRowErrors((current) => ({ ...current, [order.id]: text })); setToast({ tone: "danger", text }); return false; }
-    finally { setWorking((current) => current.filter((id) => id !== order.id)); }
+    finally { finishOrderAction(order.id); }
   };
 
   const saveShipment = async (order: AdminOrder) => {
@@ -127,8 +173,8 @@ export function AdminOrdersManager() {
     const confirmation = archived
       ? `${order.order_no} 주문을 관리자 목록에서 삭제할까요? 결제·배송 내역은 보관되며 삭제한 주문 목록에서 복구할 수 있습니다.`
       : `${order.order_no} 주문을 주문 목록으로 복구할까요?`;
-    if (working.includes(order.id) || !window.confirm(confirmation)) return;
-    setWorking((current) => [...current, order.id]);
+    if (working[order.id] || bulkPending || listPending || !window.confirm(confirmation)) return;
+    setWorking((current) => ({ ...current, [order.id]: archived ? "deleting" : "restoring" }));
     try {
       const response = await fetch(`/api/admin/orders/${order.id}/archive`, {
         method: "POST",
@@ -142,17 +188,28 @@ export function AdminOrdersManager() {
     } catch (error) {
       setToast({ tone: "danger", text: error instanceof Error ? error.message : "주문 목록을 변경하지 못했습니다." });
     } finally {
-      setWorking((current) => current.filter((id) => id !== order.id));
+      finishOrderAction(order.id);
     }
   };
 
   const bulkStatus = async (status: OperationOrderStatus) => {
+    if (bulkPending || orderAction || listPending) return;
     if (!orders.some((order) => selectedIds.includes(order.id) && canOperate(order, status))) return;
     if (!selectedIds.length || !window.confirm(`선택한 ${selectedIds.length}건을 ${statusLabels[status]} 상태로 변경하시겠습니까?`)) return;
-    const response = await fetch("/api/admin/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: selectedIds, status }) });
-    const result = await response.json();
-    const bulkMessage = `일괄 처리: 성공 ${result.succeeded?.length ?? 0}건 · 실패 ${result.failed?.length ?? 0}건${result.failed?.some((item: { reason: string }) => item.reason === "송장번호 없음") ? " (송장 없는 주문 제외)" : ""}`; setMessage(bulkMessage); setToast({ tone: result.failed?.length ? "warning" : "success", text: bulkMessage });
-    setSelectedIds([]); await loadOrders();
+    setBulkPending(status);
+    try {
+      const response = await fetch("/api/admin/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: selectedIds, status }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "선택한 주문의 상태를 변경하지 못했습니다.");
+      const bulkMessage = `일괄 처리: 성공 ${result.succeeded?.length ?? 0}건 · 실패 ${result.failed?.length ?? 0}건${result.failed?.some((item: { reason: string }) => item.reason === "송장번호 없음") ? " (송장 없는 주문 제외)" : ""}`;
+      setToast({ tone: result.failed?.length ? "warning" : "success", text: bulkMessage });
+      setSelectedIds([]);
+      await loadOrders();
+    } catch (error) {
+      setToast({ tone: "danger", text: error instanceof Error ? error.message : "선택한 주문의 상태를 변경하지 못했습니다." });
+    } finally {
+      setBulkPending(null);
+    }
   };
   const downloadFilteredOrders = () => {
     const rows = [["주문번호", "고객", "연락처", "상품", "결제금액", "상태", "택배사", "송장번호", "배송메모", "내부메모"], ...orders.map((order) => [order.order_no, order.profiles?.name || order.recipient_name, order.recipient_phone, itemSummary(order), order.total_amount, statusLabels[order.status] ?? order.status, shipmentOf(order)?.carrier ?? "", shipmentOf(order)?.tracking_number ?? "", order.memo ?? "", order.internal_note ?? ""])];
@@ -164,8 +221,14 @@ export function AdminOrdersManager() {
   const pageStart = pagination.total ? (pagination.page - 1) * pagination.pageSize + 1 : 0;
   const pageEnd = Math.min(pagination.page * pagination.pageSize, pagination.total);
   return <>
+    <div className="admin-orders-progress" role="status">
+      {pendingMessage && <div className="admin-orders-progress-badge">
+        <span className="admin-orders-progress-spinner" aria-hidden="true" />
+        {pendingMessage}
+      </div>}
+    </div>
     <form className="admin-order-search" onSubmit={submitSearch}>
-      <div><input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="주문 통합 검색" placeholder="주문번호, 고객명, 수령인, 전화번호, 이메일, 송장번호, 상품명" /><button className="button teal" type="submit">검색</button><button type="button" onClick={() => { setQuery(""); router.replace("/admin/orders", { scroll: false }); }}>초기화</button><button type="button" disabled={!orders.length} onClick={downloadFilteredOrders}>CSV 다운로드</button></div>
+      <div><input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="주문 통합 검색" placeholder="주문번호, 고객명, 수령인, 전화번호, 이메일, 송장번호, 상품명" /><button className="button teal" type="submit">검색</button><button type="button" onClick={() => { setQuery(""); updateParams({}, true); }}>초기화</button><button type="button" disabled={!orders.length} onClick={downloadFilteredOrders}>CSV 다운로드</button></div>
       <div className="admin-order-filters">
         <label>주문상태<select value={value("status")} onChange={(event) => updateParams({ status: event.target.value })}><option value="all">전체</option>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label>
         <label>배송상태<select value={value("shipping")} onChange={(event) => updateParams({ shipping: event.target.value })}><option value="all">전체</option><option value="none">송장없음</option><option value="tracking">송장입력</option><option value="shipped">배송중</option></select></label>
@@ -183,26 +246,26 @@ export function AdminOrdersManager() {
       <button type="button" onClick={() => updateParams({ status: "shipped" })}><span>배송중</span><strong>{summary.shipping}건</strong></button>
       <button type="button" className="danger" onClick={() => updateParams({ status: "return_requested" })}><span>취소 요청</span><strong>{summary.cancelRequested}건</strong></button>
     </section>
-    <div className="admin-order-bulk"><strong>{selectedIds.length ? `${selectedIds.length}건 선택됨` : "주문을 선택하세요"}</strong><div><button disabled={!orders.some((order) => selectedIds.includes(order.id) && canOperate(order, "preparing"))} onClick={() => void bulkStatus("preparing")}>상품준비중</button><button disabled={!orders.some((order) => selectedIds.includes(order.id) && canOperate(order, "shipped"))} onClick={() => void bulkStatus("shipped")}>배송중</button><button disabled={!orders.some((order) => selectedIds.includes(order.id) && canOperate(order, "delivered"))} onClick={() => void bulkStatus("delivered")}>배송완료</button><button disabled title="CSV 송장 업로드 확장 지점">일괄 송장 입력 준비</button></div></div>
-    <p className="admin-note" role="status">{loading ? "불러오는 중…" : message}</p>
-    <section className="admin-panel admin-orders-panel">
+    <div className="admin-order-bulk"><strong>{selectedIds.length ? `${selectedIds.length}건 선택됨` : "주문을 선택하세요"}</strong><div>{(["preparing", "shipped", "delivered"] as const).map((status) => <button type="button" key={status} disabled={Boolean(pendingMessage) || !orders.some((order) => selectedIds.includes(order.id) && canOperate(order, status))} onClick={() => void bulkStatus(status)}>{bulkPending === status ? "변경 중…" : statusLabels[status]}</button>)}<button disabled title="CSV 송장 업로드 확장 지점">일괄 송장 입력 준비</button></div></div>
+    <p className="admin-note admin-orders-feedback" role="status">{pendingMessage ? "" : message}</p>
+    <section className="admin-panel admin-orders-panel" aria-busy={Boolean(pendingMessage)}>
       <div className="admin-order-list-heading">
         <div><h2>{archivedView ? "삭제한 주문" : "주문 목록"}</h2><span className="admin-message">총 {pagination.total}건 · 현재 {pageStart}~{pageEnd} 표시 · {pagination.pageSize}개 보기</span></div>
         <button type="button" className="admin-action-primary" onClick={() => { setSelectedIds([]); updateParams({ archived: archivedView ? null : "true" }); }}>{archivedView ? "주문 목록으로" : "삭제한 주문 보기"}</button>
       </div><div className="table-wrap"><table className="admin-orders-table"><thead><tr><th><input type="checkbox" aria-label="현재 페이지 전체선택" checked={allSelected} onChange={(event) => setSelectedIds(event.target.checked ? pageIds : [])} /></th><th>주문·고객</th><th>상태</th><th>상품·메모</th><th>택배사·송장</th><th>결제금액</th><th>관리</th></tr></thead><tbody>
-      {orders.map((order) => { const shipment = shipmentOf(order); const draft = drafts[order.id]; const age = Date.now() - new Date(order.created_at).getTime(); const urgent = !shipment?.tracking_number && ["paid", "preparing"].includes(order.status); return <tr key={order.id}>
+      {orders.map((order) => { const rowPending = Boolean(working[order.id] || bulkPending || listPending); const shipment = shipmentOf(order); const draft = drafts[order.id]; const age = Date.now() - new Date(order.created_at).getTime(); const urgent = !shipment?.tracking_number && ["paid", "preparing"].includes(order.status); return <tr key={order.id}>
         <td><input type="checkbox" aria-label={`${order.order_no} 선택`} checked={selectedIds.includes(order.id)} onChange={(event) => setSelectedIds((current) => event.target.checked ? [...current, order.id] : current.filter((id) => id !== order.id))} /></td>
         <td><button className="admin-order-number" onClick={() => setSelectedOrder(order)}>{order.order_no}</button><strong>{order.profiles?.name || order.recipient_name}</strong><a href={`tel:${order.recipient_phone}`}>{order.recipient_phone}</a><small>{new Date(order.created_at).toLocaleString("ko-KR")}</small></td>
-        <td><small className="admin-status-label">주문 상태</small><span className={`admin-order-status ${order.status}`}>{statusLabels[order.status] ?? order.status}</span><div className="admin-order-quick">{order.status === "paid" && <button disabled={!canOperate(order, "preparing")} onClick={() => void quickStatus(order, "preparing")}>상품준비중으로 변경</button>}{order.status === "preparing" && <button disabled={!shipment?.tracking_number || !canOperate(order, "shipped")} onClick={() => void quickStatus(order, "shipped")}>배송중으로 변경</button>}{order.status === "shipped" && <button disabled={!canOperate(order, "delivered")} onClick={() => void quickStatus(order, "delivered")}>배송완료로 변경</button>}</div></td>
+        <td><small className="admin-status-label">주문 상태</small><span className={`admin-order-status ${order.status}`}>{statusLabels[order.status] ?? order.status}</span><div className="admin-order-quick">{order.status === "paid" && <button disabled={rowPending || !canOperate(order, "preparing")} onClick={() => void quickStatus(order, "preparing")}>{working[order.id] === "changing" ? "변경 중…" : "상품준비중으로 변경"}</button>}{order.status === "preparing" && <button disabled={rowPending || !shipment?.tracking_number || !canOperate(order, "shipped")} onClick={() => void quickStatus(order, "shipped")}>{working[order.id] === "changing" ? "변경 중…" : "배송중으로 변경"}</button>}{order.status === "shipped" && <button disabled={rowPending || !canOperate(order, "delivered")} onClick={() => void quickStatus(order, "delivered")}>{working[order.id] === "changing" ? "변경 중…" : "배송완료로 변경"}</button>}</div></td>
         <td><span className="admin-order-items-summary">{itemSummary(order)}</span>{order.memo && <small>고객: {order.memo}</small>}{order.internal_note && <small className="internal">내부: {order.internal_note}</small>}<div className="admin-order-flags">{new Date(order.created_at).toDateString() === new Date().toDateString() && <em>오늘 주문</em>}{new Date(order.created_at).toDateString() === new Date().toDateString() && ["paid", "preparing"].includes(order.status) && <em>오늘 출고</em>}{urgent && <em className="warning">송장 미입력</em>}{age > 172800000 && !["shipped", "delivered", "cancelled", "refunded"].includes(order.status) && <em className="danger delay">배송 지연</em>}{order.status === "return_requested" && <em className="danger">취소 요청</em>}{order.status === "refunded" && <em className="danger">환불 진행</em>}</div></td>
-        <td><form className={`admin-inline-shipment ${savedId === order.id ? "saved" : ""}`} onSubmit={(event) => { event.preventDefault(); void saveShipment(order); }}><select aria-label={`${order.order_no} 택배사`} value={draft?.carrier ?? "CJ대한통운"} onChange={(event) => updateDraft(order.id, "carrier", event.target.value)}>{carriers.map((carrier) => <option key={carrier}>{carrier}</option>)}</select><input ref={(node) => { trackingRefs.current[order.id] = node; }} aria-label={`${order.order_no} 송장번호`} aria-invalid={Boolean(rowErrors[order.id])} inputMode="numeric" placeholder="송장번호" value={draft?.trackingNumber ?? ""} onChange={(event) => updateDraft(order.id, "trackingNumber", event.target.value)} /><button type="submit" disabled={working.includes(order.id) || !hasApprovedPayment(paymentOf(order))}>{working.includes(order.id) ? "저장 중" : "저장"}</button>{buildTrackingUrl(draft?.carrier, draft?.trackingNumber) && <a target="_blank" rel="noreferrer" href={buildTrackingUrl(draft?.carrier, draft?.trackingNumber) ?? "#"}>배송조회</a>}{rowErrors[order.id] && <small className="admin-row-error" role="alert">{rowErrors[order.id]}</small>}{savedId === order.id && <small className="admin-row-saved">저장 완료 · 다음 송장번호로 이동합니다.</small>}</form></td>
+        <td><form className={`admin-inline-shipment ${savedId === order.id ? "saved" : ""}`} onSubmit={(event) => { event.preventDefault(); void saveShipment(order); }}><select aria-label={`${order.order_no} 택배사`} value={draft?.carrier ?? "CJ대한통운"} onChange={(event) => updateDraft(order.id, "carrier", event.target.value)}>{carriers.map((carrier) => <option key={carrier}>{carrier}</option>)}</select><input ref={(node) => { trackingRefs.current[order.id] = node; }} aria-label={`${order.order_no} 송장번호`} aria-invalid={Boolean(rowErrors[order.id])} inputMode="numeric" placeholder="송장번호" value={draft?.trackingNumber ?? ""} onChange={(event) => updateDraft(order.id, "trackingNumber", event.target.value)} /><button type="submit" disabled={rowPending || !hasApprovedPayment(paymentOf(order))}>{working[order.id] === "saving" ? "저장 중…" : "저장"}</button>{buildTrackingUrl(draft?.carrier, draft?.trackingNumber) && <a target="_blank" rel="noreferrer" href={buildTrackingUrl(draft?.carrier, draft?.trackingNumber) ?? "#"}>배송조회</a>}{rowErrors[order.id] && <small className="admin-row-error" role="alert">{rowErrors[order.id]}</small>}{savedId === order.id && <small className="admin-row-saved">저장 완료 · 다음 송장번호로 이동합니다.</small>}</form></td>
         <td><strong>{formatPrice(order.total_amount)}</strong><small>{paymentLabel(order)}</small></td>
         <td><div className="admin-order-row-actions">
           <button className="admin-action-primary" onClick={() => setSelectedOrder(order)}>상세</button>
-          <button type="button" className={archivedView ? "admin-action-primary" : "admin-order-archive-button"} disabled={working.includes(order.id)} onClick={() => void changeArchive(order)}>{archivedView ? "복구" : "삭제"}</button>
+          <button type="button" className={archivedView ? "admin-action-primary" : "admin-order-archive-button"} disabled={Boolean(working[order.id] || bulkPending || listPending)} onClick={() => void changeArchive(order)}>{working[order.id] === "deleting" ? "삭제 중…" : working[order.id] === "restoring" ? "복구 중…" : archivedView ? "복구" : "삭제"}</button>
         </div></td>
       </tr>; })}
-      {!orders.length && <tr><td colSpan={7} className="admin-order-empty">조건에 맞는 주문이 없습니다.<small>검색어나 필터를 변경해주세요.</small></td></tr>}
+      {!orders.length && !listPending && <tr><td colSpan={7} className="admin-order-empty">조건에 맞는 주문이 없습니다.<small>검색어나 필터를 변경해주세요.</small></td></tr>}
     </tbody></table></div><nav className="admin-pagination" aria-label="주문 페이지"><small>총 {pagination.total}건 · {pageStart}~{pageEnd}</small><button disabled={pagination.page <= 1} onClick={() => updateParams({ page: String(pagination.page - 1) })}>이전</button><span>{pagination.page} / {pagination.pageCount}</span><button disabled={pagination.page >= pagination.pageCount} onClick={() => updateParams({ page: String(pagination.page + 1) })}>다음</button></nav></section>
     {selectedOrder && <OrderDetailModal order={selectedOrder} onClose={() => { setSelectedOrder(null); void loadOrders(); }} onSaved={async () => { setSelectedOrder(null); await loadOrders(); }} />}
     {toast && <AdminToast tone={toast.tone} onClose={() => setToast(null)}>{toast.text}</AdminToast>}
