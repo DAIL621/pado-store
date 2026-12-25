@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth/admin-api";
 import { readJsonBody } from "@/lib/api/request";
-import { calculateCustomerGrade, calculateCustomerStats, customerEventLabel } from "@/lib/customers/operations";
+import { calculateCustomerGrade, calculateCustomerStats, customerEventLabel, customerIdentity } from "@/lib/customers/operations";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +20,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const stats = calculateCustomerStats(orders.data ?? []); const tagsEvent = (customerLogs.data ?? []).find((event) => event.event_type === "customer.tags_changed"); const tags = Array.isArray((tagsEvent?.payload as { tags?: string[] })?.tags) ? (tagsEvent?.payload as { tags: string[] }).tags : [];
   const joined = { id: `joined-${id}`, type: "customer.joined", label: "회원가입", summary: "파도스토리 회원 가입", created_at: profile.data.created_at };
   const timeline = [joined, ...(customerLogs.data ?? []).map((event) => ({ ...event, type: event.event_type, label: customerEventLabel(event.event_type) })), ...(orderLogs.data ?? []).map((event) => ({ ...event, type: event.event_type, label: customerEventLabel(event.event_type) })), ...(orders.data ?? []).map((order) => ({ id: `order-${order.id}`, type: "order_created", label: "주문", summary: `${order.order_no} · ${order.total_amount.toLocaleString("ko-KR")}원`, created_at: order.created_at }))].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  return NextResponse.json({ ok: true, customer: { ...profile.data, email: auth.data.user?.email ?? "", lastLoginAt: auth.data.user?.last_sign_in_at ?? null, grade: calculateCustomerGrade(stats), tags, stats }, orders: orders.data ?? [], addresses: addresses.data ?? [], logs: customerLogs.data ?? [], timeline });
+  return NextResponse.json({ ok: true, customer: { ...profile.data, ...customerIdentity(profile.data.name, auth.data.user, orders.data?.[0]), lastLoginAt: auth.data.user?.last_sign_in_at ?? null, grade: calculateCustomerGrade(stats), tags, stats }, orders: orders.data ?? [], addresses: addresses.data ?? [], logs: customerLogs.data ?? [], timeline });
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {

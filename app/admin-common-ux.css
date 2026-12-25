@@ -93,7 +93,7 @@
 @media(max-width:1280px){
   .admin-page{--admin-title:28px}
   .admin-page .admin-main{padding-inline:3%}
-  .admin-page :is(.admin-customer-summary,.admin-cs-summary){overflow-x:auto;grid-template-columns:repeat(5,minmax(150px,1fr))}
+  .admin-page .admin-cs-summary{overflow-x:auto;grid-template-columns:repeat(5,minmax(150px,1fr))}
 }
 @media(max-width:900px){
   .admin-page .admin-main{padding:28px 18px}
