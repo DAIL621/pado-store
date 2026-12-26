@@ -54,15 +54,15 @@ export function HomeSections({ products: _products }: { products: Product[] }) {
           <h2 className="origin-mobile-title">산지 이야기</h2>
           <article className="market-film" aria-labelledby="market-film-title">
             <div className="market-film-copy">
-              <span className="eyebrow">산지 현장 기록 · 2026.12.18 촬영</span>
-              <h2 id="market-film-title">조기와 갈치가 들어온 날</h2>
-              <p>목포 선어 위판장에서 직접 살펴본 조기와 갈치.<br />상자마다 다른 크기와 상태를 현장 영상으로 만나보세요.</p>
+              <span className="eyebrow">산지 현장 기록 · 2026.12.24 촬영</span>
+              <h2 id="market-film-title">12월 24일 목포 선어 위판장</h2>
+              <p>얼음 위에 놓인 수산물을 둘러보며 크기와 상태를 살펴봤습니다.<br />목포 선어 위판장의 모습을 현장 소리와 함께 만나보세요.</p>
             </div>
-            <video controls playsInline muted preload="metadata" poster="https://wvbdtiewkmwbdelajohy.supabase.co/storage/v1/object/public/product-images/stories/20261218/poster-664ff2d1dba39204.jpg" aria-label="2026년 12월 18일 목포 선어 위판장 조기와 갈치 현장 영상">
-              <source src="https://wvbdtiewkmwbdelajohy.supabase.co/storage/v1/object/public/product-images/stories/20261218/video-124ca4059e5819f6.mp4" type="video/mp4" />
+            <video controls playsInline muted preload="metadata" poster="https://wvbdtiewkmwbdelajohy.supabase.co/storage/v1/object/public/product-images/stories/20261224/website-cover.jpg" aria-label="2026년 12월 24일 목포 선어 위판장 현장 영상">
+              <source src="https://wvbdtiewkmwbdelajohy.supabase.co/storage/v1/object/public/product-images/stories/20261224/mokpo-market-20261224.mp4" type="video/mp4" />
               브라우저가 동영상 재생을 지원하지 않습니다.
             </video>
-            <p className="market-film-note">약 57초 · 소리를 켜면 현장 설명을 들을 수 있습니다. 촬영 당시 안내로, 현재 판매 구성과 가격은 각 상품에서 확인해 주세요.</p>
+            <p className="market-film-note">약 45초 · 소리를 켜면 현장 설명을 들을 수 있습니다. 촬영 당시 안내로, 현재 판매 구성과 가격은 각 상품에서 확인해 주세요.</p>
             <div className="market-film-links"><Link href="/products/croaker">손질 참조기 보기 →</Link><Link href="/products/hairtail">손질 먹갈치 보기 →</Link></div>
           </article>
           <div className="origin-story-grid">
