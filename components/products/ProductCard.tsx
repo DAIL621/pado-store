@@ -15,8 +15,13 @@ export function ProductCard({ product, compact = false }: { product: Product; co
   const images = [...new Set([product.image, ...(product.detail?.heroImages ?? []).map(image => image.url)].filter(Boolean))].slice(0, 3);
   const totalStock = product.options.reduce((sum, option) => sum + Number(option.stock ?? 0), 0);
   const isSoldOut = totalStock <= 0;
-  const compareAtPrice = product.normalPrice;
-  const discountRate = product.discountRate;
+  const lowestPriceOption = product.options.find((option) => option.price === product.price);
+  const coupangPrice = lowestPriceOption?.coupangPrice ?? 0;
+  const comparesCoupang = coupangPrice > product.price;
+  const compareAtPrice = comparesCoupang ? coupangPrice : product.normalPrice;
+  const discountRate = comparesCoupang
+    ? Math.round(((coupangPrice - product.price) / coupangPrice) * 1000) / 10
+    : product.discountRate;
   const highlights: Record<string, { label: string; tone: string }> = {
     gwamegi: { label: "술안주 추천", tone: "terracotta" },
     "triploid-oyster": { label: "구이로 즐겨요", tone: "ocean" },
@@ -44,7 +49,11 @@ export function ProductCard({ product, compact = false }: { product: Product; co
         </div>
         <div className="price-stack">
           {compareAtPrice > product.price && discountRate > 0 && (
-            <div className="price-meta"><del>{formatPrice(compareAtPrice)}</del><em>{discountRate}%</em></div>
+            <div className="price-meta">
+              {comparesCoupang && <small>쿠팡</small>}
+              <del>{formatPrice(compareAtPrice)}</del>
+              <em>{discountRate}%</em>
+            </div>
           )}
           <strong>{formatPrice(product.price)}~</strong>
         </div>
