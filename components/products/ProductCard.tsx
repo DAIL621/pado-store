@@ -2,6 +2,14 @@ import Link from "next/link";
 import { formatPrice, Product } from "@/data/products";
 import { ProductCardGallery } from "./ProductCardGallery";
 
+// Coupang reference prices verified on 2026-12-28 for these exact options.
+const coupangRegularPrices: Partial<Record<string, { option: string; price: number }>> = {
+  croaker: { option: "1kg · 25미 내외(손질후)", price: 42_500 },
+  pomfret: { option: "500g × 1세트 (총 500g)", price: 22_800 },
+  "tongyeong-fresh-oyster": { option: "깐굴 1kg × 1팩", price: 22_000 },
+  "triploid-oyster": { option: "2kg · 6미 내외 × 1세트", price: 21_800 },
+};
+
 function getBadgeClass(label?: string) {
   if (!label) return "";
   if (label === "BEST") return "best-badge";
@@ -16,12 +24,18 @@ export function ProductCard({ product, compact = false }: { product: Product; co
   const totalStock = product.options.reduce((sum, option) => sum + Number(option.stock ?? 0), 0);
   const isSoldOut = totalStock <= 0;
   const lowestPriceOption = product.options.find((option) => option.price === product.price);
-  const coupangPrice = lowestPriceOption?.coupangPrice ?? 0;
-  const comparesCoupang = coupangPrice > product.price;
-  const compareAtPrice = comparesCoupang ? coupangPrice : product.normalPrice;
-  const discountRate = comparesCoupang
-    ? Math.round(((coupangPrice - product.price) / coupangPrice) * 1000) / 10
+  const verifiedRegularPrice = coupangRegularPrices[product.slug];
+  const coupangRegularPrice = verifiedRegularPrice && verifiedRegularPrice.option === lowestPriceOption?.label
+    ? verifiedRegularPrice.price
+    : 0;
+  const coupangSalePrice = lowestPriceOption?.coupangPrice ?? 0;
+  const compareRegularPrice = coupangRegularPrice > product.price;
+  const compareSalePrice = !compareRegularPrice && coupangSalePrice > product.price;
+  const compareAtPrice = compareRegularPrice ? coupangRegularPrice : compareSalePrice ? coupangSalePrice : product.normalPrice;
+  const discountRate = compareRegularPrice || compareSalePrice
+    ? Math.round(((compareAtPrice - product.price) / compareAtPrice) * 1000) / 10
     : product.discountRate;
+  const comparisonLabel = compareRegularPrice ? "쿠팡 정상가" : compareSalePrice ? "쿠팡 판매가" : null;
   const highlights: Record<string, { label: string; tone: string }> = {
     gwamegi: { label: "술안주 추천", tone: "terracotta" },
     "triploid-oyster": { label: "구이로 즐겨요", tone: "ocean" },
@@ -49,10 +63,12 @@ export function ProductCard({ product, compact = false }: { product: Product; co
         </div>
         <div className="price-stack">
           {compareAtPrice > product.price && discountRate > 0 && (
-            <div className="price-meta">
-              {comparesCoupang && <small>쿠팡</small>}
-              <del>{formatPrice(compareAtPrice)}</del>
-              <em>{discountRate}%</em>
+            <div>
+              {comparisonLabel && <small>{comparisonLabel}</small>}
+              <div className="price-meta">
+                <del>{formatPrice(compareAtPrice)}</del>
+                <em>{discountRate}%</em>
+              </div>
             </div>
           )}
           <strong>{formatPrice(product.price)}~</strong>
