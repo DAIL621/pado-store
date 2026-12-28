@@ -43,7 +43,9 @@ export function ProductCard({ product, compact = false }: { product: Product; co
           <span>보냉배송</span>
         </div>
         <div className="price-stack">
-          <div className="price-meta"><del>{formatPrice(compareAtPrice)}</del><em>{discountRate}%</em></div>
+          {compareAtPrice > product.price && discountRate > 0 && (
+            <div className="price-meta"><del>{formatPrice(compareAtPrice)}</del><em>{discountRate}%</em></div>
+          )}
           <strong>{formatPrice(product.price)}~</strong>
         </div>
         <div className="product-bottom">
