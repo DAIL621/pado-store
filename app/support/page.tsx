@@ -51,6 +51,14 @@ export default function SupportPage() {
           <p>고객센터(010-3128-7775)에 접수해 주시면 주문 및 상품 상태 확인 후 절차를 안내드립니다. 적법한 청약철회에 따른 환급은 상품이 반환된 경우 상품을 반환받은 날부터, 아직 공급되지 않은 주문은 취소한 날부터 3영업일 이내에 처리합니다. 카드사의 실제 취소 반영일은 다를 수 있습니다.</p>
           <p>관련 법령에서 정한 소비자 권리가 위 안내보다 우선합니다.</p>
         </section>
+        <section id="privacy-outsourcing" className="support-card" aria-labelledby="privacy-outsourcing-title" style={{ scrollMarginTop: "7rem" }}>
+          <h2 id="privacy-outsourcing-title">개인정보 처리 위탁 안내</h2>
+          <p>주식회사 네보라는 파도스토리 자사몰의 주문 및 배송 안내를 아래 업체에 위탁합니다.</p>
+          <h3>수탁자</h3>
+          <p>주식회사 알리는사람들(알리고)</p>
+          <h3>위탁 업무</h3>
+          <p>주문 완료, 배송 시작, 배송 완료 알림톡 발송과 알림톡 발송 실패 시 대체 문자(SMS) 발송</p>
+        </section>
         <section id="contact" className="support-card support-contact">
           <div><span className="eyebrow">CONTACT</span><h2>상담이 필요하신가요?</h2><strong className="support-phone-number">010-3128-7775</strong><p>상담 가능 시간: 평일 10:00–18:00 · 문자 접수 가능</p></div>
           <div id="inquiry"><SupportContactActions /></div>
