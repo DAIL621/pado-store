@@ -12,16 +12,18 @@ create or replace function public.pado_record_carrier_pickup(
 )
 returns boolean language plpgsql security invoker set search_path = '' as $$
 declare
+  ordered_at timestamptz;
   shipment public.shipments%rowtype;
 begin
-  perform 1 from public.orders where id = p_order_id and status = 'shipped' for update;
+  select created_at into ordered_at from public.orders
+  where id = p_order_id and status = 'shipped' for update;
   if not found then return false; end if;
   select * into shipment from public.shipments where order_id = p_order_id for update;
   if not found or p_carrier is null or shipment.carrier is distinct from p_carrier
     or p_tracking_number is null or p_tracking_number !~ '^[0-9]{12}$'
     or regexp_replace(shipment.tracking_number, '[-[:space:]]', '', 'g') is distinct from p_tracking_number
     or p_picked_up_at is null or shipment.shipped_at is null
-    or p_picked_up_at < shipment.shipped_at or p_picked_up_at > clock_timestamp()
+    or p_picked_up_at < ordered_at or p_picked_up_at > clock_timestamp()
   then
     return false;
   end if;

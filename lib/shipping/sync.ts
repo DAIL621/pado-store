@@ -34,14 +34,14 @@ export async function registerOrderTracking(orderId: string) {
 export async function synchronizeDelivery(orderId: string, carrierId: string, number: string) {
   if (carrierId !== process.env.DELIVERY_TRACKER_CJ_ID) return { changed: false };
   const db = createAdminClient();
-  const { data: order, error } = await db.from("orders").select("status,shipments(carrier,tracking_number,shipped_at)").eq("id", orderId).single();
+  const { data: order, error } = await db.from("orders").select("status,created_at,shipments(carrier,tracking_number,shipped_at)").eq("id", orderId).single();
   if (error) throw new Error("Tracking order lookup failed");
   const s = Array.isArray(order.shipments) ? order.shipments[0] : order.shipments;
   if (order.status !== "shipped" || !s?.tracking_number || !/CJ|대한통운/i.test(s.carrier || "") || normalizeWaybill(s.tracking_number) !== number) return { changed: false };
   const evidence = await trackingClient().track(carrierId, number);
   const time = verifiedDeliveryTime(evidence, number, s.shipped_at);
   if (!time) {
-    const pickup = verifiedPickupTime(evidence, number, s.shipped_at);
+    const pickup = verifiedPickupTime(evidence, number, order.created_at);
     if (pickup) {
       const recorded = await db.rpc("pado_record_carrier_pickup", {
         p_order_id: orderId, p_carrier: s.carrier, p_tracking_number: number, p_picked_up_at: pickup
