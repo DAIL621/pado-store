@@ -14,13 +14,27 @@ export function verifiedDeliveryTime(
   shippedAt: string | null,
   now = Date.now()
 ): string | null {
-  if (!evidence || !expectedNumber || !shippedAt) return null;
+  if (evidence?.lastEvent?.status.code !== "DELIVERED") return null;
+  return verifiedTrackingTime(evidence, expectedNumber, shippedAt, now);
+}
+
+export function verifiedPickupTime(
+  evidence: TrackingEvidence | null, expectedNumber: string, shippedAt: string | null, now = Date.now()
+): string | null {
+  const status = evidence?.lastEvent?.status.code;
+  if (status !== "IN_TRANSIT" && status !== "OUT_FOR_DELIVERY") return null;
+  return verifiedTrackingTime(evidence, expectedNumber, shippedAt, now);
+}
+
+function verifiedTrackingTime(
+  evidence: TrackingEvidence | null, expectedNumber: string, shippedAt: string | null, now: number
+): string | null {
+  if (!evidence?.lastEvent?.time || !expectedNumber || !shippedAt) return null;
   if (normalizeWaybill(evidence.trackingNumber) !== normalizeWaybill(expectedNumber)) return null;
-  if (evidence.lastEvent?.status.code !== "DELIVERED" || !evidence.lastEvent.time) return null;
-  const delivered = Date.parse(evidence.lastEvent.time);
+  const eventTime = Date.parse(evidence.lastEvent.time);
   const shipped = Date.parse(shippedAt);
-  if (!Number.isFinite(delivered) || !Number.isFinite(shipped) || delivered < shipped || delivered > now) return null;
-  return new Date(delivered).toISOString();
+  if (!Number.isFinite(eventTime) || !Number.isFinite(shipped) || eventTime < shipped || eventTime > now) return null;
+  return new Date(eventTime).toISOString();
 }
 
 export class DeliveryTracker {

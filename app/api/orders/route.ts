@@ -134,6 +134,12 @@ export async function POST(request: Request) {
   if (!address) return NextResponse.json({ ok: false, message: "배송지 주소를 확인해주세요." }, { status: 400 });
   if (addressDetail === null || memo === null) return NextResponse.json({ ok: false, message: "배송지 입력 길이 또는 문자를 확인해주세요." }, { status: 400 });
 
+  const buyerPhoneInput = cleanText(body.buyerPhone ?? "", 20);
+  const buyerPhone = buyerPhoneInput ? normalizeDeliveryPhone(buyerPhoneInput) : "";
+  if (buyerPhoneInput === null || (buyerPhoneInput && !/^010[0-9]{8}$/.test(buyerPhone ?? ""))) {
+    return NextResponse.json({ ok: false, message: "주문 안내를 받을 휴대폰 번호를 확인해주세요." }, { status: 400 });
+  }
+
   const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("id").eq("id", user.id).maybeSingle();
   if (!profile) return NextResponse.json({ ok: false, message: "회원 정보를 확인할 수 없습니다." }, { status: 403 });
@@ -141,7 +147,8 @@ export async function POST(request: Request) {
   const requestFingerprint = fingerprint({
     items: normalized.items.slice().sort((a, b) => a.optionId.localeCompare(b.optionId)),
     recipientName, recipientPhone: phoneDigits, postcode: postcode ?? "", address,
-    addressDetail: addressDetail ?? "", memo: memo ?? ""
+    addressDetail: addressDetail ?? "", memo: memo ?? "",
+    ...(buyerPhone ? { buyerPhone } : {})
   });
   const orderNo = makeOrderNo();
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
@@ -168,6 +175,12 @@ export async function POST(request: Request) {
   }
   if (!order || Number(order.security_version) !== 2 || order.user_id !== user.id) {
     return NextResponse.json({ ok: false, message: "주문 최종 상태를 확인하지 못했습니다." }, { status: 500 });
+  }
+
+  if (buyerPhone) {
+    const { error: contactError } = await admin.from("pado_order_notice_contacts")
+      .upsert({ order_id: order.id, buyer_phone: buyerPhone }, { onConflict: "order_id", ignoreDuplicates: true });
+    if (contactError) return NextResponse.json({ ok: false, message: "주문 안내 연락처를 저장하지 못했습니다. 다시 시도해주세요." }, { status: 503 });
   }
 
   if (selectedAddressId) {

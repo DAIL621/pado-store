@@ -128,6 +128,7 @@ export default function CheckoutPage() {
     const recipientPhone = getRequiredText(formData, "recipientPhone");
     const address = getRequiredText(formData, "address");
     const phoneDigits = normalizeDeliveryPhone(recipientPhone);
+    const buyerPhone = getRequiredText(formData, "buyerPhone");
 
     if (!recipientName) {
       setMessage("받는 분 이름을 입력해주세요.");
@@ -137,6 +138,11 @@ export default function CheckoutPage() {
     if (!phoneDigits) {
       setMessage("연락처 형식을 확인해주세요. 예: 010-1234-5678");
       focusField(event.currentTarget, "recipientPhone");
+      return;
+    }
+    if (buyerPhone && !/^010[0-9]{8}$/.test(normalizeDeliveryPhone(buyerPhone) ?? "")) {
+      setMessage("주문 안내를 받을 휴대폰 번호를 확인해주세요.");
+      focusField(event.currentTarget, "buyerPhone");
       return;
     }
     if (!address) {
@@ -187,6 +193,7 @@ export default function CheckoutPage() {
           items,
           recipientName,
           recipientPhone: phoneDigits,
+          buyerPhone,
           postcode: getRequiredText(formData, "postcode"),
           address,
           addressDetail: getRequiredText(formData, "addressDetail"),
@@ -263,6 +270,8 @@ export default function CheckoutPage() {
           <label>상세주소<input name="addressDetail" placeholder="동/호수 등" autoComplete="address-line2" value={recipient.addressDetail} onChange={(event) => setRecipient({ ...recipient, addressDetail: event.target.value })} /></label>
           <label>배송 메모<textarea name="memo" rows={3} placeholder="부재 시 문 앞에 놓아주세요." value={recipient.memo} onChange={(event) => setRecipient({ ...recipient, memo: event.target.value })} /></label>
           {!selectedAddress && <div className="checkout-save-address"><label><input type="checkbox" checked={saveNewAddress} onChange={(event) => setSaveNewAddress(event.target.checked)} /> 배송지 목록에 저장</label>{saveNewAddress && <label>배송지 이름<input value={newAddressLabel} maxLength={40} required onChange={(event) => setNewAddressLabel(event.target.value)} placeholder="우리집, 회사 등" /></label>}</div>}
+          <label>주문 안내를 받을 주문자 휴대폰 번호 (선택)<input type="tel" name="buyerPhone" inputMode="tel" placeholder="010-0000-0000" maxLength={20} aria-describedby="buyer-phone-help" /></label>
+          <p id="buyer-phone-help" className="checkout-helper">주문자 본인 번호를 입력하면 결제 완료 안내를 알림톡으로 보내드립니다. 알림톡 전송이 실패하면 문자로 안내합니다.</p>
           <div className="checkout-delivery-note">
             <strong>배송 전 확인</strong>
             <span>냉장 상품은 수령 가능한 주소와 연락처를 꼭 확인해주세요.</span>

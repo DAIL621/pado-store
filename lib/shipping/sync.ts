@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { createAdminClient } from "../supabase/admin";
-import { DeliveryTracker, normalizeWaybill, verifiedDeliveryTime } from "./delivery-tracker";
+import { DeliveryTracker, normalizeWaybill, verifiedDeliveryTime, verifiedPickupTime } from "./delivery-tracker";
 
 export function trackingClient() {
   return new DeliveryTracker(process.env.DELIVERY_TRACKER_CLIENT_ID || "", process.env.DELIVERY_TRACKER_CLIENT_SECRET || "");
@@ -40,7 +40,16 @@ export async function synchronizeDelivery(orderId: string, carrierId: string, nu
   if (order.status !== "shipped" || !s?.tracking_number || !/CJ|대한통운/i.test(s.carrier || "") || normalizeWaybill(s.tracking_number) !== number) return { changed: false };
   const evidence = await trackingClient().track(carrierId, number);
   const time = verifiedDeliveryTime(evidence, number, s.shipped_at);
-  if (!time) return { changed: false };
+  if (!time) {
+    const pickup = verifiedPickupTime(evidence, number, s.shipped_at);
+    if (pickup) {
+      const recorded = await db.rpc("pado_record_carrier_pickup", {
+        p_order_id: orderId, p_carrier: s.carrier, p_tracking_number: number, p_picked_up_at: pickup
+      });
+      if (recorded.error) throw new Error("Carrier pickup recording failed");
+    }
+    return { changed: false };
+  }
   const result = await db.rpc("pado_confirm_carrier_delivery", {
     p_order_id: orderId, p_carrier: s.carrier, p_tracking_number: number, p_delivered_at: time
   });
